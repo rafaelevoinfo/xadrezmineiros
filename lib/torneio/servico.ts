@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { prisma, type Tx } from '@/lib/db';
 import { ErroDominio } from '@/lib/erros';
 import { MotorTorneio } from './motor';
+import type { EstadoMotor, ResultadoPartida } from './tipos';
 
 export interface DadosTorneio {
   nome: string;
@@ -234,5 +235,181 @@ export async function iniciarTorneio(id: string): Promise<void> {
       },
     });
     await atualizarClassificacao(tx, id, motor);
+  });
+}
+
+// --- Torneio em andamento ---------------------------------------------------------------
+
+type Torneio = Awaited<ReturnType<typeof bloquearTorneio>>;
+
+/**
+ * Executa `fn` numa transação sobre o motor de um torneio em andamento: trava o torneio,
+ * carrega o motor, roda `fn` e grava o estado do motor e a classificação.
+ */
+async function comMotor<T>(
+  torneioId: string,
+  fn: (tx: Tx, motor: MotorTorneio, torneio: Torneio) => Promise<T>,
+): Promise<T> {
+  return prisma.$transaction(async (tx) => {
+    const torneio = await bloquearTorneio(tx, torneioId);
+    if (torneio.status === 'CRIADO') {
+      throw new ErroDominio('TORNEIO_NAO_INICIADO', 'O torneio ainda não foi iniciado.');
+    }
+    if (torneio.status === 'FINALIZADO') {
+      throw new ErroDominio('TORNEIO_FINALIZADO', 'O torneio já foi finalizado.');
+    }
+    const motor = MotorTorneio.carregar(torneio.estadoPareamento as EstadoMotor);
+    const r = await fn(tx, motor, torneio);
+    await tx.torneio.update({
+      where: { id: torneioId },
+      data: { estadoPareamento: motor.exportar() as object },
+    });
+    await atualizarClassificacao(tx, torneioId, motor);
+    return r;
+  });
+}
+
+const esquemaResultado = z.enum(['1-0', '0-1', '1/2-1/2'], { error: 'Resultado inválido.' });
+
+/** Grava no motor e no banco o resultado de uma partida da rodada atual (corrige se já houver). */
+async function registrarResultado(
+  tx: Tx,
+  motor: MotorTorneio,
+  partida: { id: string; idPartidaMotor: string; resultado: string | null },
+  resultado: ResultadoPartida,
+  wo: boolean,
+): Promise<void> {
+  if (partida.resultado !== null) motor.limparResultado(partida.idPartidaMotor);
+  motor.lancarResultado(partida.idPartidaMotor, resultado);
+  await tx.partida.update({ where: { id: partida.id }, data: { resultado, wo } });
+}
+
+export async function lancarResultado(
+  partidaId: string,
+  resultado: ResultadoPartida,
+  opcoes: { wo?: boolean } = {},
+): Promise<void> {
+  const r = esquemaResultado.safeParse(resultado);
+  if (!r.success) throw new ErroDominio('DADOS_INVALIDOS', r.error.issues[0].message);
+  const wo = opcoes.wo === true;
+  if (wo && resultado === '1/2-1/2') {
+    throw new ErroDominio('WO_INVALIDO', 'W.O. exige vitória de um dos jogadores.');
+  }
+  const naoEncontrada = () => new ErroDominio('PARTIDA_NAO_ENCONTRADA', 'Partida não encontrada.');
+  const alvo = await prisma.partida.findUnique({
+    where: { id: partidaId },
+    select: { rodada: { select: { torneioId: true } } },
+  });
+  if (!alvo) throw naoEncontrada();
+  await comMotor(alvo.rodada.torneioId, async (tx, motor, torneio) => {
+    const partida = await tx.partida.findUnique({
+      where: { id: partidaId },
+      include: { rodada: true, brancas: true, negras: true },
+    });
+    if (!partida) throw naoEncontrada();
+    if (partida.negras === null || partida.resultado === 'bye') {
+      throw new ErroDominio('PARTIDA_BYE', 'Partida de bye não recebe resultado.');
+    }
+    if (partida.rodada.numero !== torneio.rodadaAtual) {
+      throw new ErroDominio('RODADA_ENCERRADA', 'Só é possível lançar resultados da rodada atual.');
+    }
+    if (!partida.brancas.ativo || !partida.negras.ativo) {
+      throw new ErroDominio(
+        'JOGADOR_RETIRADO',
+        'Partida de jogador retirado não pode ter o resultado alterado.',
+      );
+    }
+    await registrarResultado(tx, motor, partida, r.data, wo);
+  });
+}
+
+export async function gerarProximaRodada(torneioId: string, rodadaEsperada: number): Promise<void> {
+  await comMotor(torneioId, async (tx, motor, torneio) => {
+    if (torneio.rodadaAtual !== rodadaEsperada) {
+      throw new ErroDominio('RODADA_JA_GERADA', 'Esta rodada já foi gerada.');
+    }
+    const partidas = motor.proximaRodada();
+    const numero = motor.rodadaAtual();
+    const rodada = await tx.rodada.create({ data: { torneioId, numero } });
+    await tx.partida.createMany({
+      data: partidas.map((p) => ({
+        rodadaId: rodada.id,
+        brancasId: p.brancasId,
+        negrasId: p.negrasId,
+        resultado: p.resultado,
+        idPartidaMotor: p.idPartidaMotor,
+      })),
+    });
+    await tx.torneio.update({ where: { id: torneioId }, data: { rodadaAtual: numero } });
+  });
+}
+
+/**
+ * Encerra o torneio com a rodada atual completa. Não exige a última rodada: depois de um
+ * `SEM_EMPARCEIRAMENTO` o torneio termina antes.
+ */
+export async function finalizarTorneio(torneioId: string): Promise<void> {
+  await comMotor(torneioId, async (tx, motor) => {
+    if (!motor.rodadaCompleta()) {
+      throw new ErroDominio('RODADA_INCOMPLETA', 'Há partidas sem resultado.');
+    }
+    motor.finalizar();
+    await tx.torneio.update({ where: { id: torneioId }, data: { status: 'FINALIZADO' } });
+  });
+}
+
+/** Inscreve no suíço em andamento; o motor dá derrota nas rodadas já geradas. */
+export async function incluirJogadorAtrasado(torneioId: string, jogadorId: string): Promise<void> {
+  await comMotor(torneioId, async (tx, motor, torneio) => {
+    if (torneio.tipo !== 'SUICO') {
+      throw new ErroDominio(
+        'ATRASADO_SO_SUICO',
+        'Só é possível incluir jogador atrasado em torneio suíço.',
+      );
+    }
+    const jogador = await tx.jogador.findUnique({ where: { id: jogadorId } });
+    if (!jogador) throw new ErroDominio('JOGADOR_NAO_ENCONTRADO', 'Jogador não encontrado.');
+    const existente = await tx.torneioJogador.findUnique({
+      where: { torneioId_jogadorId: { torneioId, jogadorId } },
+    });
+    if (existente) throw new ErroDominio('JA_INSCRITO', 'Jogador já inscrito neste torneio.');
+    const inscricao = await tx.torneioJogador.create({
+      data: { torneioId, jogadorId, ratingInscricao: jogador.rating ?? 0 },
+    });
+    motor.incluirAtrasado({
+      id: inscricao.id,
+      nome: jogador.nome,
+      rating: inscricao.ratingInscricao,
+    });
+  });
+}
+
+/**
+ * Retira o jogador em definitivo. Se ele tem partida sem resultado na rodada atual, o
+ * adversário vence por W.O. antes da retirada.
+ */
+export async function retirarJogador(torneioId: string, torneioJogadorId: string): Promise<void> {
+  await comMotor(torneioId, async (tx, motor, torneio) => {
+    const inscricao = await tx.torneioJogador.findFirst({
+      where: { id: torneioJogadorId, torneioId },
+    });
+    if (!inscricao) throw new ErroDominio('INSCRICAO_NAO_ENCONTRADA', 'Inscrição não encontrada.');
+    if (!inscricao.ativo) {
+      throw new ErroDominio('JOGADOR_RETIRADO', 'O jogador já foi retirado do torneio.');
+    }
+    const pendente = await tx.partida.findFirst({
+      where: {
+        rodada: { torneioId, numero: torneio.rodadaAtual },
+        resultado: null,
+        negrasId: { not: null },
+        OR: [{ brancasId: torneioJogadorId }, { negrasId: torneioJogadorId }],
+      },
+    });
+    if (pendente) {
+      const resultado = pendente.brancasId === torneioJogadorId ? '0-1' : '1-0';
+      await registrarResultado(tx, motor, pendente, resultado, true);
+    }
+    motor.retirar(torneioJogadorId);
+    await tx.torneioJogador.update({ where: { id: torneioJogadorId }, data: { ativo: false } });
   });
 }
