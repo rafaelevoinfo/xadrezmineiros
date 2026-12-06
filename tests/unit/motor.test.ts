@@ -323,4 +323,92 @@ describe('MotorTorneio', () => {
     expect(m.rodadaCompleta()).toBe(true);
     expect(m.partidasDaRodada(rodada + 1)).toEqual([]);
   });
+
+  function jogarAteOFim(m: MotorTorneio) {
+    jogarRodada(m);
+    while (!m.ehUltimaRodada()) {
+      m.proximaRodada();
+      jogarRodada(m);
+    }
+  }
+
+  function participa(p: PartidaMotor, id: string) {
+    return p.brancasId === id || p.negrasId === id;
+  }
+
+  it('round-robin ímpar: retirado antes da rodada do seu bye não trava o torneio', () => {
+    const m = MotorTorneio.criar(
+      { nome: 'RR5', tipo: 'PONTOS_CORRIDOS', qtdeRodadas: 1 },
+      jogadores(5),
+    );
+    m.iniciar();
+    const retirado = m.partidasDaRodada(3).find((p) => p.resultado === 'bye')!.brancasId;
+    jogarRodada(m);
+    m.retirar(retirado);
+    m.proximaRodada();
+    jogarAteOFim(m);
+    expect(m.rodadaAtual()).toBe(5);
+    for (let r = 2; r <= 5; r++) {
+      expect(m.partidasDaRodada(r).some((p) => participa(p, retirado))).toBe(false);
+    }
+  });
+
+  it('round-robin: dois retirados com partida futura entre si não travam o torneio', () => {
+    const m = MotorTorneio.criar(
+      { nome: 'RR', tipo: 'PONTOS_CORRIDOS', qtdeRodadas: 1 },
+      jogadores(4),
+    );
+    m.iniciar();
+    const mutua = jogos(m.partidasDaRodada(3))[0];
+    const [a, b] = [mutua.brancasId, mutua.negrasId!];
+    jogarRodada(m);
+    m.retirar(a);
+    m.retirar(b);
+    m.proximaRodada();
+    jogarRodada(m);
+    const pontos = (id: string) => linha(m.classificacao(), id).pontos;
+    const [pa, pb] = [pontos(a), pontos(b)];
+    m.proximaRodada();
+    jogarRodada(m);
+    expect(m.rodadaAtual()).toBe(3);
+    expect(m.ehUltimaRodada()).toBe(true);
+    const r3 = m.partidasDaRodada(3);
+    expect(r3.some((p) => participa(p, a) || participa(p, b))).toBe(false);
+    expect(jogos(r3)).toHaveLength(1);
+    expect([pontos(a), pontos(b)]).toEqual([pa, pb]);
+  });
+
+  it('proximaRodada na última rodada lança TORNEIO_NA_ULTIMA_RODADA', () => {
+    const m = MotorTorneio.criar({ nome: 'S', tipo: 'SUICO', qtdeRodadas: 2 }, jogadores(4));
+    m.iniciar();
+    jogarAteOFim(m);
+    expect(capturarErro(() => m.proximaRodada()).codigo).toBe('TORNEIO_NA_ULTIMA_RODADA');
+    expect(m.rodadaAtual()).toBe(2);
+  });
+
+  it('proximaRodada depois de finalizar lança TORNEIO_FINALIZADO', () => {
+    const m = MotorTorneio.criar({ nome: 'S', tipo: 'SUICO', qtdeRodadas: 3 }, jogadores(4));
+    m.iniciar();
+    jogarRodada(m);
+    m.finalizar();
+    expect(capturarErro(() => m.proximaRodada()).codigo).toBe('TORNEIO_FINALIZADO');
+  });
+
+  it('proximaRodada com resultado limpo em rodada anterior lança RODADA_INCOMPLETA', () => {
+    const m = MotorTorneio.criar({ nome: 'S', tipo: 'SUICO', qtdeRodadas: 3 }, jogadores(4));
+    const [p] = m.iniciar();
+    jogarRodada(m);
+    m.proximaRodada();
+    jogarRodada(m);
+    m.limparResultado(p.idPartidaMotor);
+    expect(m.rodadaCompleta()).toBe(true);
+    expect(capturarErro(() => m.proximaRodada()).codigo).toBe('RODADA_INCOMPLETA');
+    expect(m.rodadaAtual()).toBe(2);
+  });
+
+  it('proximaRodada com resultado faltando na rodada atual lança RODADA_INCOMPLETA', () => {
+    const m = MotorTorneio.criar({ nome: 'S', tipo: 'SUICO', qtdeRodadas: 3 }, jogadores(4));
+    m.iniciar();
+    expect(capturarErro(() => m.proximaRodada()).codigo).toBe('RODADA_INCOMPLETA');
+  });
 });

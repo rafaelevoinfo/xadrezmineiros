@@ -101,17 +101,16 @@ export class MotorTorneio {
   }
 
   proximaRodada(): PartidaMotor[] {
-    if (!this.rodadaCompleta()) {
-      throw new ErroDominio('RODADA_INCOMPLETA', 'Há partidas sem resultado na rodada atual.');
-    }
+    this.validarAvanco();
     const antes = this.exportar();
     const precisaBye = this.ehSuico() && this.torneio.getActivePlayers().length % 2 === 1;
     for (const jogadorBye of precisaBye ? this.candidatosAoBye() : [null]) {
       try {
         this.avancar(jogadorBye);
         return this.partidasDaRodada(this.rodadaAtual());
-      } catch {
+      } catch (e) {
         this.torneio = reconstruir(antes);
+        if (!(e instanceof FalhaEmparceiramento)) throw e;
       }
     }
     throw new ErroDominio(
@@ -138,6 +137,14 @@ export class MotorTorneio {
   retirar(jogadorId: string): void {
     this.torneio.removePlayer(jogadorId);
     this.torneio.set({ meta: { retirados: [...this.retirados(), jogadorId] } });
+    if (this.ehSuico()) return;
+    // Em pontos corridos, `removePlayer` anula o retirado nas partidas futuras. As que ficam
+    // sem nenhum jogador (o bye dele, ou o jogo contra outro retirado) fazem `nextRound`
+    // chamar `getPlayer(null)` e lançar; não há jogo nem ponto, então saem do torneio.
+    // `set({ matches })` não remove partidas: o torneio é recarregado sem elas.
+    const estado = this.exportar() as unknown as LoadableTournamentValues;
+    estado.matches = estado.matches.filter((m) => m.player1.id !== null || m.player2.id !== null);
+    this.torneio = reconstruir(estado as unknown as EstadoMotor);
   }
 
   classificacao(): LinhaClassificacao[] {
@@ -199,21 +206,42 @@ export class MotorTorneio {
     }
   }
 
+  private validarAvanco(): void {
+    const status = this.torneio.getStatus();
+    if (status === 'complete') {
+      throw new ErroDominio('TORNEIO_FINALIZADO', 'O torneio já foi finalizado.');
+    }
+    if (status !== 'stage-one') {
+      throw new ErroDominio('TORNEIO_NAO_INICIADO', 'O torneio ainda não foi iniciado.');
+    }
+    if (this.torneio.getActiveMatches().length > 0) {
+      throw new ErroDominio('RODADA_INCOMPLETA', 'Há partidas sem resultado.');
+    }
+    if (this.ehUltimaRodada()) {
+      throw new ErroDominio('TORNEIO_NA_ULTIMA_RODADA', 'O torneio já está na última rodada.');
+    }
+  }
+
   /**
    * Avança a rodada. No suíço com número ímpar, o bye é escolhido aqui: a biblioteca às
    * vezes repete o bye para o mesmo jogador. O escolhido fica fora do emparceiramento e
-   * recebe `assignBye`. Lança se a biblioteca falhar ou deixar alguém sem adversário
-   * (quando não há emparceiramento sem repetir adversário, ela dá bye a vários jogadores).
+   * recebe `assignBye`. Lança `FalhaEmparceiramento` se a biblioteca falhar ao emparceirar
+   * ou deixar alguém sem adversário (quando não há emparceiramento sem repetir adversário,
+   * ela dá bye a vários jogadores). As pré-condições de `nextRound` já foram checadas.
    */
   private avancar(jogadorBye: string | null): void {
     const bye = jogadorBye === null ? null : this.torneio.getPlayer(jogadorBye);
     bye?.set({ active: false });
-    this.torneio.nextRound();
+    try {
+      this.torneio.nextRound();
+    } catch (e) {
+      throw new FalhaEmparceiramento(e);
+    }
     if (!this.ehSuico()) return;
     const semAdversario = this.partidasDaRodada(this.rodadaAtual()).filter(
       (p) => p.resultado === 'bye',
     );
-    if (semAdversario.length > 0) throw new Error('emparceiramento incompleto');
+    if (semAdversario.length > 0) throw new FalhaEmparceiramento('jogador sem adversário');
     if (bye) {
       bye.set({ active: true });
       this.torneio.assignBye(bye.getId(), this.rodadaAtual());
@@ -240,6 +268,13 @@ export class MotorTorneio {
       ...ativos.filter((id) => !jaTiveram.has(id)),
       ...ativos.filter((id) => jaTiveram.has(id)),
     ];
+  }
+}
+
+/** Sinal interno: esta tentativa de emparceirar falhou e outra pode ser tentada. */
+class FalhaEmparceiramento extends Error {
+  constructor(causa: unknown) {
+    super('emparceiramento falhou', { cause: causa });
   }
 }
 
