@@ -123,6 +123,16 @@ describe('iniciarTorneio', () => {
     expect(inscritos.every((i) => i.ativo && i.desempates !== null)).toBe(true);
   });
 
+  it('duas partidas simultâneas: só uma inicia, a outra lança TORNEIO_INICIADO', async () => {
+    const { id } = await novoTorneio();
+    await inscrever(id, 4);
+    const r = await Promise.allSettled([iniciarTorneio(id), iniciarTorneio(id)]);
+    expect(r.filter((x) => x.status === 'fulfilled')).toHaveLength(1);
+    const rejeitada = r.find((x) => x.status === 'rejected') as PromiseRejectedResult;
+    expect((rejeitada.reason as { codigo?: string }).codigo).toBe('TORNEIO_INICIADO');
+    expect(await prisma.rodada.count({ where: { torneioId: id } })).toBe(1);
+  });
+
   it('exige 2 inscritos ativos', async () => {
     const { id } = await novoTorneio();
     await inscrever(id, 1);

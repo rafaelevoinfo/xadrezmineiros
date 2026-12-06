@@ -48,14 +48,19 @@ function validar(d: unknown): DadosTorneio {
   return r.data;
 }
 
-async function buscarTorneio(db: Pick<Tx, 'torneio'>, id: string) {
-  const torneio = await db.torneio.findUnique({ where: { id } });
+/**
+ * Trava a linha do torneio (`SELECT ... FOR UPDATE`) e a devolve já lida. Serializa operações
+ * concorrentes sobre o mesmo torneio; deve ser a primeira leitura da transação.
+ */
+export async function bloquearTorneio(tx: Tx, id: string) {
+  await tx.$queryRaw`SELECT id FROM \`Torneio\` WHERE id = ${id} FOR UPDATE`;
+  const torneio = await tx.torneio.findUnique({ where: { id } });
   if (!torneio) throw new ErroDominio('TORNEIO_NAO_ENCONTRADO', 'Torneio não encontrado.');
   return torneio;
 }
 
-async function buscarTorneioCriado(id: string) {
-  const torneio = await buscarTorneio(prisma, id);
+async function bloquearTorneioCriado(tx: Tx, id: string) {
+  const torneio = await bloquearTorneio(tx, id);
   if (torneio.status !== 'CRIADO') {
     throw new ErroDominio('TORNEIO_INICIADO', 'O torneio já foi iniciado.');
   }
@@ -78,7 +83,11 @@ function igual(a: unknown, b: unknown): boolean {
 }
 
 export async function atualizarTorneio(id: string, d: Partial<DadosTorneio>): Promise<void> {
-  const atual = await buscarTorneio(prisma, id);
+  await prisma.$transaction((tx) => atualizarNaTransacao(tx, id, d));
+}
+
+async function atualizarNaTransacao(tx: Tx, id: string, d: Partial<DadosTorneio>): Promise<void> {
+  const atual = await bloquearTorneio(tx, id);
   const campos = Object.entries(d).filter(([, v]) => v !== undefined);
   if (atual.status !== 'CRIADO') {
     const bloqueado = campos.some(
@@ -98,7 +107,7 @@ export async function atualizarTorneio(id: string, d: Partial<DadosTorneio>): Pr
     ...Object.fromEntries(campos),
   });
   if (atual.status !== 'CRIADO') {
-    await prisma.torneio.update({
+    await tx.torneio.update({
       where: { id },
       data: {
         nome: mesclado.nome,
@@ -108,15 +117,17 @@ export async function atualizarTorneio(id: string, d: Partial<DadosTorneio>): Pr
     });
     return;
   }
-  await prisma.torneio.update({
+  await tx.torneio.update({
     where: { id },
     data: { ...mesclado, descricao: mesclado.descricao ?? null },
   });
 }
 
 export async function excluirTorneio(id: string): Promise<void> {
-  await buscarTorneioCriado(id);
-  await prisma.torneio.delete({ where: { id } });
+  await prisma.$transaction(async (tx) => {
+    await bloquearTorneioCriado(tx, id);
+    await tx.torneio.delete({ where: { id } });
+  });
 }
 
 export async function inscreverJogador(
@@ -124,42 +135,45 @@ export async function inscreverJogador(
   jogadorId: string,
   opcoes: { porAdmin: boolean },
 ): Promise<void> {
-  const torneio = await buscarTorneio(prisma, torneioId);
-  if (torneio.status !== 'CRIADO') {
-    throw new ErroDominio('TORNEIO_INICIADO', 'O torneio já foi iniciado.');
-  }
-  if (!opcoes.porAdmin && !torneio.inscricoesAbertas) {
-    throw new ErroDominio('INSCRICOES_FECHADAS', 'As inscrições deste torneio estão fechadas.');
-  }
-  const jogador = await prisma.jogador.findUnique({ where: { id: jogadorId } });
-  if (!jogador) throw new ErroDominio('JOGADOR_NAO_ENCONTRADO', 'Jogador não encontrado.');
-  if (!opcoes.porAdmin && jogador.sexo === null) {
-    throw new ErroDominio('PERFIL_INCOMPLETO', 'Complete seu perfil antes de se inscrever.');
-  }
-  const existente = await prisma.torneioJogador.findUnique({
-    where: { torneioId_jogadorId: { torneioId, jogadorId } },
-  });
-  if (existente) throw new ErroDominio('JA_INSCRITO', 'Jogador já inscrito neste torneio.');
-  await prisma.torneioJogador.create({
-    data: { torneioId, jogadorId, ratingInscricao: jogador.rating ?? 0 },
+  await prisma.$transaction(async (tx) => {
+    const torneio = await bloquearTorneioCriado(tx, torneioId);
+    if (!opcoes.porAdmin && !torneio.inscricoesAbertas) {
+      throw new ErroDominio('INSCRICOES_FECHADAS', 'As inscrições deste torneio estão fechadas.');
+    }
+    const jogador = await tx.jogador.findUnique({ where: { id: jogadorId } });
+    if (!jogador) throw new ErroDominio('JOGADOR_NAO_ENCONTRADO', 'Jogador não encontrado.');
+    if (!opcoes.porAdmin && jogador.sexo === null) {
+      throw new ErroDominio('PERFIL_INCOMPLETO', 'Complete seu perfil antes de se inscrever.');
+    }
+    const existente = await tx.torneioJogador.findUnique({
+      where: { torneioId_jogadorId: { torneioId, jogadorId } },
+    });
+    if (existente) throw new ErroDominio('JA_INSCRITO', 'Jogador já inscrito neste torneio.');
+    await tx.torneioJogador.create({
+      data: { torneioId, jogadorId, ratingInscricao: jogador.rating ?? 0 },
+    });
   });
 }
 
 export async function cancelarInscricao(torneioId: string, jogadorId: string): Promise<void> {
-  await buscarTorneioCriado(torneioId);
-  await prisma.torneioJogador.deleteMany({ where: { torneioId, jogadorId } });
+  await prisma.$transaction(async (tx) => {
+    await bloquearTorneioCriado(tx, torneioId);
+    await tx.torneioJogador.deleteMany({ where: { torneioId, jogadorId } });
+  });
 }
 
 export async function ajustarRatingInscricao(
   torneioJogadorId: string,
   rating: number,
 ): Promise<void> {
-  const inscricao = await prisma.torneioJogador.findUnique({ where: { id: torneioJogadorId } });
-  if (!inscricao) throw new ErroDominio('INSCRICAO_NAO_ENCONTRADA', 'Inscrição não encontrada.');
-  await buscarTorneioCriado(inscricao.torneioId);
-  await prisma.torneioJogador.update({
-    where: { id: torneioJogadorId },
-    data: { ratingInscricao: rating },
+  await prisma.$transaction(async (tx) => {
+    const inscricao = await tx.torneioJogador.findUnique({ where: { id: torneioJogadorId } });
+    if (!inscricao) throw new ErroDominio('INSCRICAO_NAO_ENCONTRADA', 'Inscrição não encontrada.');
+    await bloquearTorneioCriado(tx, inscricao.torneioId);
+    await tx.torneioJogador.update({
+      where: { id: torneioJogadorId },
+      data: { ratingInscricao: rating },
+    });
   });
 }
 
@@ -179,10 +193,7 @@ export async function atualizarClassificacao(
 
 export async function iniciarTorneio(id: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
-    const torneio = await buscarTorneio(tx, id);
-    if (torneio.status !== 'CRIADO') {
-      throw new ErroDominio('TORNEIO_INICIADO', 'O torneio já foi iniciado.');
-    }
+    const torneio = await bloquearTorneioCriado(tx, id);
     const inscritos = await tx.torneioJogador.findMany({
       where: { torneioId: id, ativo: true },
       include: { jogador: true },
