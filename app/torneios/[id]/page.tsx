@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { STATUS, TIPO, textoRodada } from '@/components/cartao-torneio';
@@ -68,6 +69,14 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
         {t.descricao && (
           <p className="mt-4 max-w-3xl whitespace-pre-line text-secundario">{t.descricao}</p>
         )}
+        {sessao?.usuario.papel === 'ADMIN' && (
+          <Link
+            href={`/admin/torneios/${t.id}`}
+            className="mt-4 inline-block text-sm font-medium text-destaque hover:underline"
+          >
+            Gerenciar torneio →
+          </Link>
+        )}
         <div className="mt-5 empty:hidden">
           <Inscricao
             torneioId={t.id}
@@ -80,7 +89,7 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
       </header>
 
       <Tabs defaultValue={naoIniciado ? 'inscritos' : 'classificacao'} className="mt-6 gap-4">
-        <TabsList className="h-auto w-full justify-start overflow-x-auto bg-borda/50 sm:w-fit">
+        <TabsList className="h-auto w-full justify-start overflow-x-auto overflow-y-hidden bg-borda/50 sm:w-fit">
           <TabsTrigger value="classificacao" className={ABA}>
             Classificação
           </TabsTrigger>

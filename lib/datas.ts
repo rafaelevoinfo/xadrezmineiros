@@ -1,4 +1,4 @@
-import { fromZonedTime } from 'date-fns-tz';
+import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 
 const FUSO = 'America/Sao_Paulo';
 
@@ -30,6 +30,11 @@ export function formatarDataHora(d: Date): string {
 /** Interpreta "2026-12-06T20:00" (input datetime-local) no fuso America/Sao_Paulo. */
 export function lerDataHoraLocal(valor: string): Date {
   return fromZonedTime(valor, FUSO);
+}
+
+/** Inverso de `lerDataHoraLocal`: o valor "2026-12-06T20:00" para pré-preencher o datetime-local. */
+export function paraDataHoraLocal(d: Date): string {
+  return formatInTimeZone(d, FUSO, "yyyy-MM-dd'T'HH:mm");
 }
 
 const fmtDataUtc = new Intl.DateTimeFormat('pt-BR', {

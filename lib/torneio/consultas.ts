@@ -240,3 +240,44 @@ export async function obterTorneioPublico(id: string): Promise<TorneioPublico | 
     })),
   };
 }
+
+export interface LadoPartidaAdmin {
+  torneioJogadorId: string;
+  nome: string;
+  ativo: boolean;
+}
+
+export interface PartidaAdmin {
+  id: string;
+  brancas: LadoPartidaAdmin;
+  negras: LadoPartidaAdmin | null;
+  resultado: string | null;
+  wo: boolean;
+}
+
+/** Partidas de uma rodada para a tela do admin (com ids das inscrições e quem foi retirado). */
+export async function partidasRodadaAdmin(
+  torneioId: string,
+  numero: number,
+): Promise<PartidaAdmin[]> {
+  const lado = {
+    select: { id: true, ativo: true, jogador: { select: { nome: true } } },
+  } as const;
+  const partidas = await prisma.partida.findMany({
+    where: { rodada: { torneioId, numero } },
+    orderBy: { id: 'asc' },
+    select: { id: true, resultado: true, wo: true, brancas: lado, negras: lado },
+  });
+  const paraLado = (l: { id: string; ativo: boolean; jogador: { nome: string } }) => ({
+    torneioJogadorId: l.id,
+    nome: l.jogador.nome,
+    ativo: l.ativo,
+  });
+  return partidas.map((p) => ({
+    id: p.id,
+    brancas: paraLado(p.brancas),
+    negras: p.negras ? paraLado(p.negras) : null,
+    resultado: p.resultado,
+    wo: p.wo,
+  }));
+}

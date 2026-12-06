@@ -47,3 +47,14 @@ export async function exigirAdmin(): Promise<Sessao> {
   }
   return s;
 }
+
+/**
+ * Para layouts e páginas do admin: sem login vai para `/entrar?voltar=<caminho>`; logado sem
+ * papel ADMIN vai para `/`. Chame no layout e no topo de cada página, antes de carregar dados.
+ */
+export async function exigirAdminPagina(caminho: string): Promise<Sessao> {
+  const s = await obterSessao();
+  if (!s) redirect(`/entrar?voltar=${encodeURIComponent(caminho)}`);
+  if (s.usuario.papel !== 'ADMIN') redirect('/');
+  return s;
+}

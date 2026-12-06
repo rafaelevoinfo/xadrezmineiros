@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { lerDadosTorneioDoForm } from '@/lib/formulario-torneio';
+
+function form(campos: Record<string, string>): FormData {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(campos)) f.set(k, v);
+  return f;
+}
+
+describe('lerDadosTorneioDoForm', () => {
+  it('lê todos os campos (data em São Paulo, número e switch)', () => {
+    const d = lerDadosTorneioDoForm(
+      form({
+        nome: ' Aberto ',
+        descricao: 'Desc',
+        tipo: 'SUICO',
+        qtdeRodadas: '5',
+        ritmo: '10+0',
+        dataInicio: '2026-12-06T20:00',
+        inscricoesAbertas: 'on',
+      }),
+    );
+    expect(d).toEqual({
+      nome: ' Aberto ',
+      descricao: 'Desc',
+      tipo: 'SUICO',
+      qtdeRodadas: 5,
+      ritmo: '10+0',
+      dataInicio: new Date('2026-12-06T23:00:00.000Z'),
+      inscricoesAbertas: true,
+    });
+  });
+
+  it('campos travados (ausentes) ficam undefined; switch ausente é false; descrição vazia é null', () => {
+    const d = lerDadosTorneioDoForm(form({ nome: 'X', descricao: '' }));
+    expect(d).toEqual({
+      nome: 'X',
+      descricao: null,
+      tipo: undefined,
+      qtdeRodadas: undefined,
+      ritmo: undefined,
+      dataInicio: undefined,
+      inscricoesAbertas: false,
+    });
+  });
+
+  it('número ou data inválidos viram valores que o esquema rejeita', () => {
+    const d = lerDadosTorneioDoForm(form({ qtdeRodadas: 'abc', dataInicio: 'xx' }));
+    expect(Number.isNaN(d.qtdeRodadas)).toBe(true);
+    expect(Number.isNaN(d.dataInicio?.getTime())).toBe(true);
+  });
+});

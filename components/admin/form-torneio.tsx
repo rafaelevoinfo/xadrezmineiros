@@ -1,0 +1,185 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useState, useTransition } from 'react';
+import { toast } from 'sonner';
+import { salvarTorneio } from '@/app/actions/torneio';
+import { aoEnviar, Campo, CAMPO_INPUT, ErroFormulario } from '@/components/campos-jogador';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
+
+export type ValoresTorneio = {
+  id: string;
+  nome: string;
+  descricao: string | null;
+  tipo: 'SUICO' | 'PONTOS_CORRIDOS';
+  qtdeRodadas: number;
+  ritmo: string;
+  /** Valor do `datetime-local` em horário de São Paulo ("2026-12-06T20:00"). */
+  dataInicio: string;
+  inscricoesAbertas: boolean;
+  iniciado: boolean;
+};
+
+type Props = {
+  valores?: ValoresTorneio;
+  /** Para onde ir depois de salvar uma edição; sem destino, fica na página. */
+  destino?: string;
+};
+
+/** Criação e edição do torneio. Depois do início, tipo, rodadas, ritmo e data ficam travados. */
+export function FormTorneio({ valores, destino }: Props) {
+  const router = useRouter();
+  const [pendente, iniciar] = useTransition();
+  const [erro, setErro] = useState<string | null>(null);
+  const [tipo, setTipo] = useState<'SUICO' | 'PONTOS_CORRIDOS'>(valores?.tipo ?? 'SUICO');
+  const [qtde, setQtde] = useState(String(valores?.qtdeRodadas ?? 5));
+  const [abertas, setAbertas] = useState(valores?.inscricoesAbertas ?? true);
+  const travado = valores?.iniciado === true;
+  const suico = tipo === 'SUICO';
+
+  function trocarTipo(v: string) {
+    const novo = v === 'PONTOS_CORRIDOS' ? 'PONTOS_CORRIDOS' : 'SUICO';
+    setTipo(novo);
+    if (novo === 'PONTOS_CORRIDOS' && !['1', '2'].includes(qtde)) setQtde('1');
+  }
+
+  function enviar(form: FormData) {
+    setErro(null);
+    iniciar(async () => {
+      let r;
+      try {
+        r = await salvarTorneio(valores?.id ?? null, form);
+      } catch {
+        r = { ok: false as const, erro: 'Erro inesperado. Tente novamente em instantes.' };
+      }
+      if (!r.ok) {
+        setErro(r.erro);
+        toast.error(r.erro);
+        return;
+      }
+      if (!valores) {
+        toast.success('Torneio criado. Agora inscreva os jogadores.');
+        router.push(`/admin/torneios/${r.dados.id}?aba=jogadores`);
+        return;
+      }
+      toast.success('Torneio salvo.');
+      if (destino) router.push(destino);
+    });
+  }
+
+  return (
+    <form onSubmit={aoEnviar(enviar)} className="grid gap-4">
+      <ErroFormulario mensagem={erro} />
+      {travado && (
+        <p className="rounded-md border border-borda bg-fundo px-3 py-2 text-sm text-secundario">
+          O torneio já começou: tipo, rodadas, ritmo e data não podem mais ser alterados.
+        </p>
+      )}
+      <Campo id="nome" rotulo="Nome">
+        <Input
+          id="nome"
+          name="nome"
+          required
+          maxLength={191}
+          defaultValue={valores?.nome ?? ''}
+          className={CAMPO_INPUT}
+        />
+      </Campo>
+      <Campo id="descricao" rotulo="Descrição (opcional)">
+        <Textarea
+          id="descricao"
+          name="descricao"
+          rows={3}
+          defaultValue={valores?.descricao ?? ''}
+          className="bg-white/70"
+        />
+      </Campo>
+      <div className="grid items-start gap-4 sm:grid-cols-2">
+        <Campo id="tipo" rotulo="Tipo">
+          <Select name="tipo" value={tipo} onValueChange={trocarTipo} disabled={travado}>
+            <SelectTrigger id="tipo" className={cn(CAMPO_INPUT, 'w-full')}>
+              <SelectValue>{suico ? 'Suíço' : 'Pontos corridos'}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="SUICO">Suíço</SelectItem>
+              <SelectItem value="PONTOS_CORRIDOS">Pontos corridos</SelectItem>
+            </SelectContent>
+          </Select>
+        </Campo>
+        <Campo
+          id="qtdeRodadas"
+          rotulo={suico ? 'Rodadas' : 'Turnos (1 ou 2)'}
+          dica={
+            suico
+              ? 'No máximo o número de inscritos menos 2.'
+              : '1 turno: todos contra todos uma vez; 2 turnos: ida e volta.'
+          }
+        >
+          <Input
+            id="qtdeRodadas"
+            name="qtdeRodadas"
+            type="number"
+            inputMode="numeric"
+            required
+            min={1}
+            max={suico ? 15 : 2}
+            step={1}
+            value={qtde}
+            onChange={(e) => setQtde(e.target.value)}
+            disabled={travado}
+            aria-describedby="qtdeRodadas-dica"
+            className={CAMPO_INPUT}
+          />
+        </Campo>
+        <Campo id="ritmo" rotulo="Ritmo" dica='Ex.: "10+0", "15+10", "3+2".'>
+          <Input
+            id="ritmo"
+            name="ritmo"
+            required
+            maxLength={50}
+            defaultValue={valores?.ritmo ?? ''}
+            disabled={travado}
+            aria-describedby="ritmo-dica"
+            className={CAMPO_INPUT}
+          />
+        </Campo>
+        <Campo id="dataInicio" rotulo="Data e hora de início" dica="Horário de Brasília.">
+          <Input
+            id="dataInicio"
+            name="dataInicio"
+            type="datetime-local"
+            required
+            defaultValue={valores?.dataInicio ?? ''}
+            disabled={travado}
+            aria-describedby="dataInicio-dica"
+            className={CAMPO_INPUT}
+          />
+        </Campo>
+      </div>
+      <div className="flex items-center gap-3">
+        <Switch
+          id="inscricoesAbertas"
+          name="inscricoesAbertas"
+          checked={abertas}
+          onCheckedChange={setAbertas}
+        />
+        <Label htmlFor="inscricoesAbertas">Inscrições abertas</Label>
+      </div>
+      <Button type="submit" size="lg" className="mt-2 h-10 sm:w-fit sm:px-6" disabled={pendente}>
+        {pendente ? 'Salvando…' : valores ? 'Salvar alterações' : 'Criar torneio'}
+      </Button>
+    </form>
+  );
+}

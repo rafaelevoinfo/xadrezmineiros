@@ -1,5 +1,8 @@
 const BASE = 'http://destino.invalid';
 
+/** Cabeçalho que o `proxy.ts` preenche com o caminho pedido na área do admin. */
+export const CABECALHO_CAMINHO = 'x-caminho-admin';
+
 /**
  * Destino de redirecionamento vindo da URL (`?voltar=`): só aceita caminho relativo do próprio
  * site (começa com `/`, sem `//`, `\` ou caracteres de controle). Qualquer outra coisa vira
