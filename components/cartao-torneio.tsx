@@ -4,18 +4,18 @@ import { formatarDataHora } from '@/lib/datas';
 import type { TorneioResumo } from '@/lib/torneio/consultas';
 import { cn } from '@/lib/utils';
 
-const TIPO: Record<TorneioResumo['tipo'], string> = {
+export const TIPO: Record<TorneioResumo['tipo'], string> = {
   SUICO: 'Suíço',
   PONTOS_CORRIDOS: 'Pontos corridos',
 };
 
-const STATUS: Record<TorneioResumo['status'], { rotulo: string; classe: string }> = {
+export const STATUS: Record<TorneioResumo['status'], { rotulo: string; classe: string }> = {
   CRIADO: { rotulo: 'Em breve', classe: 'bg-destaque text-white' },
   EM_ANDAMENTO: { rotulo: 'Em andamento', classe: 'bg-sucesso text-white' },
   FINALIZADO: { rotulo: 'Finalizado', classe: 'bg-secundario text-white' },
 };
 
-function textoRodada(t: TorneioResumo): string {
+export function textoRodada(t: TorneioResumo): string {
   return t.totalRodadas
     ? `Rodada ${t.rodadaAtual} de ${t.totalRodadas}`
     : `Rodada ${t.rodadaAtual}`;

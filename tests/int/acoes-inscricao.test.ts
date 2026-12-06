@@ -1,0 +1,97 @@
+import { revalidatePath } from 'next/cache';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cancelar, inscrever } from '@/app/actions/inscricao';
+import { auth } from '@/lib/auth';
+import { prisma } from '@/lib/db';
+import { criarTorneio } from '@/lib/torneio/servico';
+
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers(),
+  cookies: async () => ({ get: () => undefined, set: () => {} }),
+}));
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+vi.mock('next/navigation', () => ({
+  redirect: (url: string) => {
+    throw new Error(`REDIRECT ${url}`);
+  },
+}));
+
+async function logar(sexo: 'M' | 'F' | null) {
+  const user = await prisma.user.create({
+    data: { id: 'u-insc', name: 'Caio', email: 'caio@x.com' },
+  });
+  const jogador = await prisma.jogador.create({
+    data: { nome: 'Caio', sexo, rating: 1700, usuarioId: user.id },
+  });
+  vi.spyOn(auth.api, 'getSession').mockResolvedValue({
+    user,
+    session: { id: 's', userId: user.id },
+  } as never);
+  return jogador;
+}
+
+async function novoTorneio(inscricoesAbertas = true) {
+  const { id } = await criarTorneio({
+    nome: 'Aberto',
+    descricao: null,
+    tipo: 'SUICO',
+    qtdeRodadas: 3,
+    ritmo: '10+0',
+    dataInicio: new Date('2026-12-20T20:00:00Z'),
+    inscricoesAbertas,
+  });
+  return id;
+}
+
+beforeEach(() => {
+  vi.mocked(revalidatePath).mockClear();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('inscrever / cancelar', () => {
+  it('inscreve o jogador da sessão e revalida a página', async () => {
+    const j = await logar('M');
+    const id = await novoTorneio();
+    expect(await inscrever(id)).toEqual({ ok: true, dados: undefined });
+    const tj = await prisma.torneioJogador.findFirstOrThrow({ where: { torneioId: id } });
+    expect(tj).toMatchObject({ jogadorId: j.id, ratingInscricao: 1700 });
+    expect(revalidatePath).toHaveBeenCalledWith(`/torneios/${id}`);
+  });
+
+  it('sem sexo devolve PERFIL_INCOMPLETO', async () => {
+    await logar(null);
+    const id = await novoTorneio();
+    expect(await inscrever(id)).toMatchObject({ ok: false, codigo: 'PERFIL_INCOMPLETO' });
+    expect(await prisma.torneioJogador.count()).toBe(0);
+  });
+
+  it('não inscreve com inscrições fechadas (porAdmin: false)', async () => {
+    await logar('F');
+    const id = await novoTorneio(false);
+    expect(await inscrever(id)).toMatchObject({ ok: false, codigo: 'INSCRICOES_FECHADAS' });
+  });
+
+  it('torneio inexistente ou id inválido', async () => {
+    await logar('F');
+    expect(await inscrever('nao-existe')).toMatchObject({ codigo: 'TORNEIO_NAO_ENCONTRADO' });
+    expect(await inscrever(123 as unknown as string)).toMatchObject({
+      codigo: 'TORNEIO_NAO_ENCONTRADO',
+    });
+  });
+
+  it('cancelar remove a inscrição do jogador da sessão', async () => {
+    await logar('M');
+    const id = await novoTorneio();
+    await inscrever(id);
+    expect(await cancelar(id)).toEqual({ ok: true, dados: undefined });
+    expect(await prisma.torneioJogador.count()).toBe(0);
+  });
+
+  it('sem sessão redireciona para /entrar', async () => {
+    vi.spyOn(auth.api, 'getSession').mockResolvedValue(null);
+    await expect(inscrever('x')).rejects.toThrow('REDIRECT /entrar');
+  });
+});

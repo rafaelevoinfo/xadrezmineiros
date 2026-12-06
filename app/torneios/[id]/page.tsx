@@ -1,0 +1,153 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { cache } from 'react';
+import { STATUS, TIPO, textoRodada } from '@/components/cartao-torneio';
+import { ListaRodadas } from '@/components/lista-rodadas';
+import { TabelaClassificacao } from '@/components/tabela-classificacao';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { formatarDataHora } from '@/lib/datas';
+import { obterSessao } from '@/lib/sessao';
+import { minhaInscricao, obterTorneioPublico } from '@/lib/torneio/consultas';
+import { cn } from '@/lib/utils';
+import { Inscricao } from './inscricao';
+
+const carregar = cache((id: string) => obterTorneioPublico(id));
+
+export async function generateMetadata({ params }: PageProps<'/torneios/[id]'>): Promise<Metadata> {
+  const t = await carregar((await params).id);
+  return { title: t?.nome ?? 'Torneio não encontrado' };
+}
+
+function Vazio({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="rounded-md border border-dashed border-borda bg-superficie px-4 py-6 text-center text-secundario">
+      {children}
+    </p>
+  );
+}
+
+const ABA =
+  'h-auto px-3 py-1.5 data-active:bg-superficie data-active:text-texto data-active:shadow-sm';
+
+export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id]'>) {
+  const { id } = await params;
+  const t = await carregar(id);
+  if (!t) notFound();
+
+  const sessao = await obterSessao();
+  const inscrito = sessao?.jogador ? await minhaInscricao(t.id, sessao.jogador.id) : false;
+  const naoIniciado = t.status === 'CRIADO';
+  const status = STATUS[t.status];
+  const inscritos = [...t.classificacao].sort(
+    (a, b) => b.rating - a.rating || a.nome.localeCompare(b.nome, 'pt-BR'),
+  );
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:pt-10">
+      <header className="border-b border-borda pb-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge className={cn('rounded-sm', status.classe)}>{status.rotulo}</Badge>
+          {t.rodadaAtual > 0 && (
+            <Badge variant="outline" className="rounded-sm border-destaque text-destaque">
+              {textoRodada(t)}
+            </Badge>
+          )}
+        </div>
+        <h1 className="mt-3 font-titulo text-3xl leading-tight break-words text-texto sm:text-4xl">
+          {t.nome}
+        </h1>
+        <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:flex sm:flex-wrap">
+          <Dado rotulo="Tipo">{TIPO[t.tipo]}</Dado>
+          <Dado rotulo="Ritmo">{t.ritmo}</Dado>
+          <Dado rotulo="Início">
+            <time dateTime={t.dataInicio.toISOString()}>{formatarDataHora(t.dataInicio)}</time>
+          </Dado>
+          <Dado rotulo="Inscritos">{t.qtdeInscritos}</Dado>
+        </dl>
+        {t.descricao && (
+          <p className="mt-4 max-w-3xl whitespace-pre-line text-secundario">{t.descricao}</p>
+        )}
+        <div className="mt-5 empty:hidden">
+          <Inscricao
+            torneioId={t.id}
+            logado={sessao !== null}
+            inscrito={inscrito}
+            inscricoesAbertas={naoIniciado && t.inscricoesAbertas}
+            naoIniciado={naoIniciado}
+          />
+        </div>
+      </header>
+
+      <Tabs defaultValue={naoIniciado ? 'inscritos' : 'classificacao'} className="mt-6 gap-4">
+        <TabsList className="h-auto w-full justify-start overflow-x-auto bg-borda/50 sm:w-fit">
+          <TabsTrigger value="classificacao" className={ABA}>
+            Classificação
+          </TabsTrigger>
+          <TabsTrigger value="rodadas" className={ABA}>
+            Rodadas
+          </TabsTrigger>
+          <TabsTrigger value="inscritos" className={ABA}>
+            Inscritos ({t.qtdeInscritos})
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="classificacao">
+          {naoIniciado ? (
+            <Vazio>A classificação aparece quando o torneio começar.</Vazio>
+          ) : (
+            <TabelaClassificacao
+              linhas={t.classificacao}
+              mostrarDesempates
+              destacarCampeao={t.status === 'FINALIZADO'}
+            />
+          )}
+        </TabsContent>
+
+        <TabsContent value="rodadas">
+          {t.rodadas.length === 0 ? (
+            <Vazio>Nenhuma rodada ainda.</Vazio>
+          ) : (
+            <ListaRodadas rodadas={t.rodadas} />
+          )}
+        </TabsContent>
+
+        <TabsContent value="inscritos">
+          {inscritos.length === 0 ? (
+            <Vazio>Nenhum jogador inscrito ainda.</Vazio>
+          ) : (
+            <ol className="divide-y divide-borda rounded-md border border-borda bg-superficie">
+              {inscritos.map((j) => (
+                <li
+                  key={j.torneioJogadorId}
+                  className={cn(
+                    'flex items-center justify-between gap-3 px-3 py-2 text-sm',
+                    !j.ativo && 'opacity-60',
+                  )}
+                >
+                  <span className="min-w-0 break-words text-texto">
+                    {j.nome}
+                    {!j.ativo && <span className="ml-2 text-xs text-secundario">retirado</span>}
+                  </span>
+                  <span className="shrink-0 text-secundario tabular-nums">
+                    <span className="sr-only">Rating </span>
+                    {j.rating}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function Dado({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs tracking-wide text-secundario uppercase">{rotulo}</dt>
+      <dd className="font-medium text-texto">{children}</dd>
+    </div>
+  );
+}

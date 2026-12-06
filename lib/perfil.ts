@@ -1,0 +1,26 @@
+import type { Jogador } from '@/generated/prisma/client';
+
+export type ValoresJogador = {
+  nome: string;
+  sexo: 'M' | 'F' | null;
+  rating: number | null;
+  /** "YYYY-MM-DD" */
+  dataNascimento: string;
+  cpf: string;
+};
+
+function formatarCpf(cpf: string): string {
+  return /^\d{11}$/.test(cpf) ? cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : cpf;
+}
+
+/** Valores iniciais do formulário de perfil a partir do jogador da sessão. */
+export function valoresDoJogador(j: Jogador | null, nomePadrao: string): ValoresJogador {
+  return {
+    nome: j?.nome ?? nomePadrao,
+    sexo: j?.sexo ?? null,
+    rating: j?.rating ?? null,
+    // Coluna `@db.Date` (meia-noite UTC): a parte de data do ISO é a data certa.
+    dataNascimento: j?.dataNascimento ? j.dataNascimento.toISOString().slice(0, 10) : '',
+    cpf: j?.cpf ? formatarCpf(j.cpf) : '',
+  };
+}
