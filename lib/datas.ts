@@ -31,3 +31,15 @@ export function formatarDataHora(d: Date): string {
 export function lerDataHoraLocal(valor: string): Date {
   return fromZonedTime(valor, FUSO);
 }
+
+const fmtDataUtc = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'UTC',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+});
+
+/** Data sem horário (coluna `@db.Date`, guardada em UTC): formata em UTC, nunca em São Paulo. */
+export function formatarDataSemFuso(d: Date): string {
+  return fmtDataUtc.format(d);
+}

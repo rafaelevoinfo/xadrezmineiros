@@ -1,0 +1,262 @@
+import { z } from 'zod';
+import { Prisma, type Jogador } from '@/generated/prisma/client';
+import { prisma } from '@/lib/db';
+import { cpfValido, normalizarCpf } from '@/lib/cpf';
+import { ErroDominio } from '@/lib/erros';
+
+export interface DadosJogador {
+  nome: string;
+  sexo: 'M' | 'F';
+  email?: string | null;
+  rating?: number | null;
+  dataNascimento?: Date | null;
+  cpf?: string | null;
+}
+
+export const AVISO_CADASTRO_EXISTENTE =
+  'Encontramos um cadastro com seus dados. Procure o organizador para vincular seu histórico.';
+
+/** Aceita `Date` ou "YYYY-MM-DD" e devolve meia-noite UTC (coluna `@db.Date`). */
+const dataNascimento = z
+  .union([z.date(), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)], {
+    error: 'Data de nascimento inválida.',
+  })
+  .transform((v, ctx) => {
+    const [y, m, d] =
+      typeof v === 'string'
+        ? v.split('-').map(Number)
+        : [v.getUTCFullYear(), v.getUTCMonth() + 1, v.getUTCDate()];
+    const data = new Date(Date.UTC(y, m - 1, d));
+    if (Number.isNaN(data.getTime()) || data.getUTCMonth() !== m - 1 || data.getUTCDate() !== d) {
+      ctx.addIssue({ code: 'custom', message: 'Data de nascimento inválida.' });
+      return z.NEVER;
+    }
+    if (data.getTime() > Date.now()) {
+      ctx.addIssue({ code: 'custom', message: 'A data de nascimento não pode ser futura.' });
+      return z.NEVER;
+    }
+    return data;
+  });
+
+const vazioParaNulo = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? null : v);
+
+const campos = {
+  nome: z
+    .string({ error: 'Informe o nome.' })
+    .trim()
+    .min(1, 'Informe o nome.')
+    .refine((s) => [...s].length <= 191, 'O nome deve ter no máximo 191 caracteres.'),
+  sexo: z.enum(['M', 'F'], { error: 'Informe o sexo.' }),
+  email: z.preprocess(
+    vazioParaNulo,
+    z
+      .string()
+      .trim()
+      .toLowerCase()
+      .max(191, 'O e-mail deve ter no máximo 191 caracteres.')
+      .pipe(z.email('E-mail inválido.'))
+      .nullish(),
+  ),
+  rating: z.preprocess(
+    vazioParaNulo,
+    z
+      .number({ error: 'Rating inválido.' })
+      .int('Rating inválido.')
+      .min(0, 'O rating deve estar entre 0 e 4000.')
+      .max(4000, 'O rating deve estar entre 0 e 4000.')
+      .nullish(),
+  ),
+  dataNascimento: z.preprocess(vazioParaNulo, dataNascimento.nullish()),
+  cpf: z.preprocess(
+    vazioParaNulo,
+    z
+      .string()
+      .refine(cpfValido, 'CPF inválido.')
+      .transform(normalizarCpf)
+      .nullish(),
+  ),
+};
+
+const objetoJogador = z.object(campos);
+
+export const esquemaJogador = objetoJogador as unknown as z.ZodType<DadosJogador>;
+
+function validar<T>(esquema: z.ZodType<T>, d: unknown): T {
+  const r = esquema.safeParse(d);
+  if (!r.success) throw new ErroDominio('DADOS_INVALIDOS', r.error.issues[0].message);
+  return r.data;
+}
+
+/** Campo (e-mail/CPF) que violou a unicidade, a partir do erro P2002 do Prisma. */
+export function campoDuplicado(e: unknown): 'email' | 'cpf' | null {
+  if (!(e instanceof Prisma.PrismaClientKnownRequestError) || e.code !== 'P2002') return null;
+  const alvo = JSON.stringify(e.meta ?? {}) + e.message;
+  if (/cpf/i.test(alvo)) return 'cpf';
+  if (/email/i.test(alvo)) return 'email';
+  return null;
+}
+
+/** Converte P2002 de e-mail/CPF em `ErroDominio`; outros erros passam. */
+export function mapearDuplicidade(e: unknown): never {
+  const campo = campoDuplicado(e);
+  if (campo === 'cpf') throw new ErroDominio('CPF_EM_USO', 'Já existe um jogador com este CPF.');
+  if (campo === 'email') {
+    throw new ErroDominio('EMAIL_EM_USO', 'Já existe um jogador com este e-mail.');
+  }
+  throw e;
+}
+
+async function verificarDuplicidade(
+  d: { email?: string | null; cpf?: string | null },
+  ignorarId?: string,
+) {
+  const naoEste = ignorarId ? { id: { not: ignorarId } } : {};
+  if (d.cpf && (await prisma.jogador.findFirst({ where: { cpf: d.cpf, ...naoEste } }))) {
+    throw new ErroDominio('CPF_EM_USO', 'Já existe um jogador com este CPF.');
+  }
+  if (d.email && (await prisma.jogador.findFirst({ where: { email: d.email, ...naoEste } }))) {
+    throw new ErroDominio('EMAIL_EM_USO', 'Já existe um jogador com este e-mail.');
+  }
+}
+
+export async function criarJogador(d: DadosJogador): Promise<{ id: string }> {
+  const v = validar(esquemaJogador, d);
+  await verificarDuplicidade(v);
+  try {
+    const { id } = await prisma.jogador.create({
+      data: {
+        nome: v.nome,
+        sexo: v.sexo,
+        email: v.email ?? null,
+        rating: v.rating ?? null,
+        dataNascimento: v.dataNascimento ?? null,
+        cpf: v.cpf ?? null,
+      },
+      select: { id: true },
+    });
+    return { id };
+  } catch (e) {
+    return mapearDuplicidade(e);
+  }
+}
+
+export async function atualizarJogador(id: string, d: Partial<DadosJogador>): Promise<void> {
+  const v = validar(objetoJogador.partial() as unknown as z.ZodType<Partial<DadosJogador>>, d);
+  if (!(await prisma.jogador.findUnique({ where: { id }, select: { id: true } }))) {
+    throw new ErroDominio('JOGADOR_NAO_ENCONTRADO', 'Jogador não encontrado.');
+  }
+  await verificarDuplicidade(v, id);
+  // Só os campos presentes em `d` são alterados; `undefined` vira "não mexe" no Prisma.
+  try {
+    await prisma.jogador.update({
+      where: { id },
+      data: {
+        nome: v.nome,
+        sexo: v.sexo,
+        email: v.email,
+        rating: v.rating,
+        dataNascimento: v.dataNascimento,
+        cpf: v.cpf,
+      },
+    });
+  } catch (e) {
+    mapearDuplicidade(e);
+  }
+}
+
+export async function excluirJogador(id: string): Promise<void> {
+  const inscricoes = await prisma.torneioJogador.count({ where: { jogadorId: id } });
+  if (inscricoes > 0) {
+    throw new ErroDominio(
+      'JOGADOR_COM_INSCRICOES',
+      'O jogador tem inscrições em torneios e não pode ser excluído.',
+    );
+  }
+  try {
+    await prisma.jogador.delete({ where: { id } });
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError) {
+      if (e.code === 'P2025') {
+        throw new ErroDominio('JOGADOR_NAO_ENCONTRADO', 'Jogador não encontrado.');
+      }
+      if (e.code === 'P2003') {
+        throw new ErroDominio(
+          'JOGADOR_COM_INSCRICOES',
+          'O jogador tem inscrições em torneios e não pode ser excluído.',
+        );
+      }
+    }
+    throw e;
+  }
+}
+
+/** Nome ou e-mail contendo o termo; a collation utf8mb4_0900_ai_ci ignora acento e caixa. */
+export async function buscarJogadores(termo: string): Promise<Jogador[]> {
+  const t = termo.trim();
+  return prisma.jogador.findMany({
+    where: t ? { OR: [{ nome: { contains: t } }, { email: { contains: t } }] } : {},
+    orderBy: { nome: 'asc' },
+    take: 50,
+  });
+}
+
+/**
+ * Grava no jogador da conta os dados do cadastro / "completar perfil". CPF ou e-mail de outro
+ * jogador são omitidos e geram aviso (o organizador faz o vínculo do histórico).
+ */
+export async function completarCadastroConta(
+  usuarioId: string,
+  d: DadosJogador,
+): Promise<{ aviso?: string }> {
+  const v = validar(esquemaJogador, d);
+  const jogador = await prisma.jogador.findUnique({ where: { usuarioId } });
+  if (!jogador) throw new ErroDominio('JOGADOR_NAO_ENCONTRADO', 'Jogador da conta não encontrado.');
+
+  let { email, cpf } = v;
+  let aviso: string | undefined;
+  const outro = (campo: 'email' | 'cpf', valor: string) =>
+    prisma.jogador.findFirst({ where: { [campo]: valor, id: { not: jogador.id } } });
+
+  if (cpf && (await outro('cpf', cpf))) {
+    cpf = undefined;
+    aviso = AVISO_CADASTRO_EXISTENTE;
+  }
+  if (email && (await outro('email', email))) {
+    email = undefined;
+    aviso = AVISO_CADASTRO_EXISTENTE;
+  }
+
+  const gravar = () =>
+    prisma.jogador.update({
+      where: { id: jogador.id },
+      data: {
+        nome: v.nome,
+        sexo: v.sexo,
+        email,
+        cpf,
+        rating: v.rating,
+        dataNascimento: v.dataNascimento,
+      },
+    });
+
+  try {
+    await gravar();
+  } catch (e) {
+    // Corrida: outro jogador tomou o e-mail/CPF depois da checagem. Omite o campo e tenta de novo.
+    const campo = campoDuplicado(e);
+    if (!campo) throw e;
+    if (campo === 'cpf') cpf = undefined;
+    else email = undefined;
+    aviso = AVISO_CADASTRO_EXISTENTE;
+    try {
+      await gravar();
+    } catch (e2) {
+      const outroCampo = campoDuplicado(e2);
+      if (!outroCampo) throw e2;
+      if (outroCampo === 'cpf') cpf = undefined;
+      else email = undefined;
+      await gravar();
+    }
+  }
+  return aviso ? { aviso } : {};
+}
