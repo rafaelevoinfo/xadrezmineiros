@@ -1,26 +1,119 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@custom-variant dark (&:is(.dark *));
+
+/* Direção visual A — Clube clássico */
+@theme {
+  --color-fundo: #f6f0e4;
+  --color-superficie: #fffaf0;
+  --color-borda: #e0d3bb;
+  --color-texto: #2a2118;
+  --color-secundario: #7a6650;
+  --color-cabecalho: #1d1812;
+  --color-destaque: #a9711a;
+  --color-sucesso: #2f8a3c;
+  --color-dourado: #e8b923;
 }
 
+/* Fontes vêm do next/font (variáveis definidas no <html>) */
 @theme inline {
+  --font-titulo: var(--font-libre-baskerville), Georgia, 'Times New Roman', serif;
+  --font-corpo: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-libre-baskerville), Georgia, 'Times New Roman', serif;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Variáveis do shadcn mapeadas para a direção A (só tema claro) */
+:root {
+  --background: #f6f0e4; /* fundo */
+  --foreground: #2a2118; /* texto */
+  --card: #fffaf0; /* superfície */
+  --card-foreground: #2a2118;
+  --popover: #fffaf0;
+  --popover-foreground: #2a2118;
+  --primary: #a9711a; /* destaque */
+  --primary-foreground: #ffffff;
+  --secondary: #efe4cf;
+  --secondary-foreground: #2a2118;
+  --muted: #efe4cf;
+  --muted-foreground: #7a6650; /* secundário */
+  --accent: #f1e5cc;
+  --accent-foreground: #2a2118;
+  --destructive: #b3261e;
+  --border: #e0d3bb; /* borda */
+  --input: #d6c6a8;
+  --ring: #a9711a;
+  --chart-1: #a9711a;
+  --chart-2: #2f8a3c;
+  --chart-3: #e8b923;
+  --chart-4: #7a6650;
+  --chart-5: #1d1812;
+  --radius: 0.375rem;
+  --sidebar: #1d1812;
+  --sidebar-foreground: #f6f0e4;
+  --sidebar-primary: #a9711a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #2e261c;
+  --sidebar-accent-foreground: #f6f0e4;
+  --sidebar-border: #3a3024;
+  --sidebar-ring: #a9711a;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  html {
+    @apply font-corpo;
+  }
+  body {
+    @apply bg-fundo text-texto;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-titulo;
+  }
 }

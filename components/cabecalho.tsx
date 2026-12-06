@@ -1,0 +1,83 @@
+import { ChevronDownIcon } from 'lucide-react';
+import Link from 'next/link';
+import { BotaoSair } from '@/components/botao-sair';
+import { Logo } from '@/components/logo';
+import { MenuCelular } from '@/components/menu-celular';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { obterSessao } from '@/lib/sessao';
+
+const FOCO =
+  'rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-dourado';
+const LINK = `text-fundo/85 transition-colors hover:text-dourado ${FOCO}`;
+
+export async function Cabecalho() {
+  const sessao = await obterSessao();
+  const logado = sessao !== null;
+  const admin = sessao?.usuario.papel === 'ADMIN';
+
+  return (
+    <header className="border-b-4 border-destaque bg-cabecalho text-fundo">
+      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
+        <Link
+          href="/"
+          aria-label="XadrezMineiros — início"
+          className={`flex min-w-0 items-center gap-3 ${FOCO}`}
+        >
+          <Logo tamanho="sm" />
+          <span className="truncate font-titulo text-lg font-bold tracking-wide">
+            XadrezMineiros
+          </span>
+        </Link>
+
+        <nav aria-label="Principal" className="ml-auto hidden items-center gap-6 text-sm md:flex">
+          <Link href="/torneios" className={LINK}>
+            Torneios
+          </Link>
+          {admin && (
+            <DropdownMenu>
+              <DropdownMenuTrigger className={`inline-flex items-center gap-1 ${LINK}`}>
+                Admin
+                <ChevronDownIcon className="size-4" aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuItem asChild>
+                  <Link href="/admin/torneios/novo">Novo torneio</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/admin/jogadores">Jogadores</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/admin/usuarios">Usuários</Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          {logado ? (
+            <>
+              <Link href="/perfil" className={LINK}>
+                Meu perfil
+              </Link>
+              <BotaoSair className={`cursor-pointer disabled:opacity-60 ${LINK}`} />
+            </>
+          ) : (
+            <Link
+              href="/entrar"
+              className={`rounded-md border border-destaque px-3 py-1.5 text-fundo transition-colors hover:bg-destaque ${FOCO}`}
+            >
+              Entrar
+            </Link>
+          )}
+        </nav>
+
+        <div className="ml-auto md:hidden">
+          <MenuCelular logado={logado} admin={admin} />
+        </div>
+      </div>
+    </header>
+  );
+}
