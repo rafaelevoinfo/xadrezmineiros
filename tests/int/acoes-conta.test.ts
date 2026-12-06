@@ -104,6 +104,7 @@ describe('salvarPerfil', () => {
     expect(r).toEqual({ ok: true, dados: {} });
     const j = await prisma.jogador.findUniqueOrThrow({ where: { usuarioId: user.id } });
     expect(j).toMatchObject({ nome: 'Beatriz', sexo: 'F', email: 'bia@x.com', rating: null });
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).name).toBe('Beatriz');
   });
 
   it('sem sessão redireciona para /entrar', async () => {

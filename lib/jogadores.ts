@@ -216,8 +216,9 @@ export async function buscarJogadores(
 }
 
 /**
- * Grava no jogador da conta os dados do cadastro / "completar perfil". CPF ou e-mail de outro
- * jogador são omitidos e geram aviso (o organizador faz o vínculo do histórico).
+ * Grava no jogador da conta os dados do cadastro / "completar perfil" / "meu perfil", e o nome
+ * também no `User` (na mesma transação). CPF ou e-mail de outro jogador são omitidos e geram
+ * aviso (o organizador faz o vínculo do histórico).
  */
 export async function completarCadastroConta(
   usuarioId: string,
@@ -242,17 +243,20 @@ export async function completarCadastroConta(
   }
 
   const gravar = () =>
-    prisma.jogador.update({
-      where: { id: jogador.id },
-      data: {
-        nome: v.nome,
-        sexo: v.sexo,
-        email,
-        cpf,
-        rating: v.rating,
-        dataNascimento: v.dataNascimento,
-      },
-    });
+    prisma.$transaction([
+      prisma.jogador.update({
+        where: { id: jogador.id },
+        data: {
+          nome: v.nome,
+          sexo: v.sexo,
+          email,
+          cpf,
+          rating: v.rating,
+          dataNascimento: v.dataNascimento,
+        },
+      }),
+      prisma.user.update({ where: { id: usuarioId }, data: { name: v.nome } }),
+    ]);
 
   try {
     await gravar();
