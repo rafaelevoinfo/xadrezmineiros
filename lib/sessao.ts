@@ -2,19 +2,22 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { Jogador, Papel } from '@/generated/prisma/client';
 import { auth } from '@/lib/auth';
-import { prisma } from '@/lib/db';
 import { ErroDominio } from '@/lib/erros';
+import { garantirJogador } from '@/lib/vinculo';
 
 export type Sessao = {
   usuario: { id: string; nome: string; email: string; papel: Papel };
   jogador: Jogador | null;
 };
 
-/** Sessão do usuário atual (com o jogador vinculado), ou `null` se não estiver logado. */
+/**
+ * Sessão do usuário atual (com o jogador vinculado), ou `null` se não estiver logado.
+ * Se a conta ficou sem jogador, um é recriado na hora (sem ligar a jogador existente).
+ */
 export async function obterSessao(): Promise<Sessao | null> {
   const s = await auth.api.getSession({ headers: await headers() });
   if (!s) return null;
-  const jogador = await prisma.jogador.findUnique({ where: { usuarioId: s.user.id } });
+  const jogador = await garantirJogador({ ...s.user, emailVerified: false });
   return {
     usuario: {
       id: s.user.id,

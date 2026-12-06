@@ -9,7 +9,7 @@ type Sessao = Awaited<ReturnType<typeof auth.api.getSession>>;
 
 async function mockarSessao(role: 'ADMIN' | 'USUARIO') {
   const user = await prisma.user.create({
-    data: { id: `s-${role}`, name: 'Zé', email: `ze-${role}@x.com`, role },
+    data: { id: `s-${role}`, name: 'Zé', email: `ze-${role.toLowerCase()}@x.com`, role },
   });
   vi.spyOn(auth.api, 'getSession').mockResolvedValue({
     user,
@@ -50,5 +50,33 @@ describe('sessão', () => {
       usuario: { id: u.id, nome: 'Zé', email: u.email, papel: 'USUARIO' },
       jogador: { id: j.id },
     });
+  });
+
+  it('obterSessao recria o jogador de um usuário que ficou sem jogador', async () => {
+    const u = await mockarSessao('USUARIO');
+    const antigo = await prisma.jogador.create({
+      data: { nome: 'Zé', email: u.email, usuarioId: u.id },
+    });
+    await prisma.jogador.delete({ where: { id: antigo.id } });
+
+    const s = await obterSessao();
+
+    const j = await prisma.jogador.findUniqueOrThrow({ where: { usuarioId: u.id } });
+    expect(j).toMatchObject({ nome: 'Zé', email: u.email, sexo: null });
+    expect(s?.jogador?.id).toBe(j.id);
+  });
+
+  it('a recriação nunca liga a um jogador existente com o mesmo e-mail', async () => {
+    const u = await mockarSessao('ADMIN'); // mesmo com e-mail "verificado" não há vínculo
+    await prisma.user.update({ where: { id: u.id }, data: { emailVerified: true } });
+    const alheio = await prisma.jogador.create({ data: { nome: 'Outro', email: u.email } });
+
+    const s = await obterSessao();
+
+    expect(
+      (await prisma.jogador.findUniqueOrThrow({ where: { id: alheio.id } })).usuarioId,
+    ).toBeNull();
+    expect(s?.jogador).toMatchObject({ nome: 'Zé', email: null, usuarioId: u.id });
+    expect(await prisma.jogador.count()).toBe(2);
   });
 });

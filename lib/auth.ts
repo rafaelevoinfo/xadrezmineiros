@@ -1,10 +1,11 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
+import { APIError } from 'better-auth/api';
 import { nextCookies } from 'better-auth/next-js';
 import type { GoogleOptions } from 'better-auth/social-providers';
 import { prisma } from '@/lib/db';
 import { enviarEmail } from '@/lib/email';
-import { aoCriarUsuario } from '@/lib/vinculo';
+import { aoCriarUsuario, TAMANHO_MAXIMO_NOME, tamanhoNome } from '@/lib/vinculo';
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
@@ -66,6 +67,20 @@ export function criarAuth(google?: GoogleOptions) {
     databaseHooks: {
       user: {
         create: {
+          // Valida o nome ANTES de gravar o usuário: o jogador criado no `after` tem
+          // `nome VARCHAR(191)`, e uma falha lá deixaria uma conta sem jogador.
+          async before(user) {
+            const nome = user.name.trim();
+            if (!nome) {
+              throw new APIError('BAD_REQUEST', { message: 'Informe o nome.' });
+            }
+            if (tamanhoNome(nome) > TAMANHO_MAXIMO_NOME) {
+              throw new APIError('BAD_REQUEST', {
+                message: `O nome pode ter no máximo ${TAMANHO_MAXIMO_NOME} caracteres.`,
+              });
+            }
+            return { data: { ...user, name: nome } };
+          },
           async after(user) {
             await aoCriarUsuario(user);
           },

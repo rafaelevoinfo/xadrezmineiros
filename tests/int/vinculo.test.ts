@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '@/lib/db';
 import { aoCriarUsuario } from '@/lib/vinculo';
 
 let contador = 0;
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 /** Cria só a linha `user` (sem disparar o hook) para testar `aoCriarUsuario` isoladamente. */
 async function novoUsuario(email: string, emailVerified: boolean, name = 'Fulano') {
@@ -72,5 +76,24 @@ describe('aoCriarUsuario', () => {
     ).toBe(dono.id);
     const novo = await prisma.jogador.findUniqueOrThrow({ where: { usuarioId: u.id } });
     expect(novo).toMatchObject({ nome: 'Davi Google', email: null, sexo: null });
+  });
+
+  it('corrida: outro jogador ganha o e-mail entre a busca e a criação → cria sem e-mail', async () => {
+    const u = await novoUsuario('eli@x.com', false, 'Eli');
+    // Simula o admin cadastrando um jogador com o mesmo e-mail logo depois da busca.
+    const buscar = prisma.jogador.findUnique.bind(prisma.jogador);
+    vi.spyOn(prisma.jogador, 'findUnique').mockImplementationOnce((async (
+      args: Parameters<typeof buscar>[0],
+    ) => {
+      const r = await buscar(args);
+      await prisma.jogador.create({ data: { nome: 'Eli Admin', sexo: 'M', email: 'eli@x.com' } });
+      return r;
+    }) as never);
+
+    await aoCriarUsuario(u);
+
+    const novo = await prisma.jogador.findUniqueOrThrow({ where: { usuarioId: u.id } });
+    expect(novo).toMatchObject({ nome: 'Eli', email: null });
+    expect(await prisma.jogador.count()).toBe(2);
   });
 });

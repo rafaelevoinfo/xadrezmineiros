@@ -58,6 +58,34 @@ describe('cadastro por e-mail e senha', () => {
     ).rejects.toThrow();
     expect(await prisma.user.count()).toBe(0);
   });
+
+  it('rejeita nome com mais de 191 caracteres sem criar nada', async () => {
+    await expect(
+      auth.api.signUpEmail({
+        body: { email: 'longo@x.com', password: 'Senha123!', name: 'a'.repeat(192) },
+      }),
+    ).rejects.toThrow(/no máximo 191 caracteres/);
+    expect(await prisma.user.count()).toBe(0);
+    expect(await prisma.jogador.count()).toBe(0);
+  });
+
+  it('rejeita nome vazio sem criar nada', async () => {
+    await expect(
+      auth.api.signUpEmail({ body: { email: 'vazio@x.com', password: 'Senha123!', name: '   ' } }),
+    ).rejects.toThrow(/Informe o nome/);
+    expect(await prisma.user.count()).toBe(0);
+  });
+
+  it('aceita nome com exatamente 191 caracteres (emoji conta 1) e apara espaços', async () => {
+    // MySQL VARCHAR(191) conta code points; em JS cada emoji tem length 2.
+    const nome = 'A' + '😀'.repeat(190);
+    const r = await auth.api.signUpEmail({
+      body: { email: 'limite@x.com', password: 'Senha123!', name: `  ${nome}  ` },
+    });
+    const j = await prisma.jogador.findUniqueOrThrow({ where: { usuarioId: r.user.id } });
+    expect(j.nome).toBe(nome);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: r.user.id } })).name).toBe(nome);
+  });
 });
 
 describe('Google', () => {
