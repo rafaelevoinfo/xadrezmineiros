@@ -1,5 +1,6 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { cache } from 'react';
 import type { Jogador, Papel } from '@/generated/prisma/client';
 import { auth } from '@/lib/auth';
 import { ErroDominio } from '@/lib/erros';
@@ -13,8 +14,10 @@ export type Sessao = {
 /**
  * Sessão do usuário atual (com o jogador vinculado), ou `null` se não estiver logado.
  * Se a conta ficou sem jogador, um é recriado na hora (sem ligar a jogador existente).
+ * Envolvida em `cache` do React: o cabeçalho e a página dividem uma consulta por requisição.
+ * Fora de uma renderização de Server Components (ex. nos testes) o `cache` não guarda nada.
  */
-export async function obterSessao(): Promise<Sessao | null> {
+export const obterSessao = cache(async function obterSessao(): Promise<Sessao | null> {
   const s = await auth.api.getSession({ headers: await headers() });
   if (!s) return null;
   const jogador = await garantirJogador({ ...s.user, emailVerified: false });
@@ -27,7 +30,7 @@ export async function obterSessao(): Promise<Sessao | null> {
     },
     jogador,
   };
-}
+});
 
 /** Para páginas: exige login, senão redireciona para `/entrar`. */
 export async function exigirSessao(): Promise<Sessao> {
