@@ -11,6 +11,7 @@ import {
   CamposJogador,
   ErroFormulario,
 } from '@/components/campos-jogador';
+import { avisarErroInesperado } from '@/components/erro-inesperado';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -23,27 +24,31 @@ export function FormularioCriarConta({ voltar }: { voltar: string }) {
   function enviar(form: FormData) {
     setErro(null);
     iniciar(async () => {
-      const r = await criarConta(form);
-      if (r.ok) {
-        if (r.dados.aviso) {
-          toast.warning(r.dados.aviso, { duration: Infinity, closeButton: true });
-          router.push('/');
-        } else {
-          toast.success('Conta criada. Bem-vindo!');
-          router.push(voltar);
+      try {
+        const r = await criarConta(form);
+        if (r.ok) {
+          if (r.dados.aviso) {
+            toast.warning(r.dados.aviso, { duration: Infinity, closeButton: true });
+            router.push('/');
+          } else {
+            toast.success('Conta criada. Bem-vindo!');
+            router.push(voltar);
+          }
+          router.refresh();
+          return;
         }
-        router.refresh();
-        return;
+        if (r.codigo === 'CADASTRO_INCOMPLETO') {
+          // A conta existe e o usuário já está logado: segue para completar o perfil.
+          toast.error(r.erro, { duration: Infinity, closeButton: true });
+          router.push(`/perfil/completar?voltar=${encodeURIComponent(voltar)}`);
+          router.refresh();
+          return;
+        }
+        setErro(r.erro);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (e) {
+        avisarErroInesperado(e);
       }
-      if (r.codigo === 'CADASTRO_INCOMPLETO') {
-        // A conta existe e o usuário já está logado: segue para completar o perfil.
-        toast.error(r.erro, { duration: Infinity, closeButton: true });
-        router.push(`/perfil/completar?voltar=${encodeURIComponent(voltar)}`);
-        router.refresh();
-        return;
-      }
-      setErro(r.erro);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
 

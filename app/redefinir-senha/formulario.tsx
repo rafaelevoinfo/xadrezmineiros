@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { aoEnviar, Campo, CAMPO_INPUT, ErroFormulario } from '@/components/campos-jogador';
+import { avisarErroInesperado } from '@/components/erro-inesperado';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { authClient } from '@/lib/auth-client';
@@ -22,14 +23,18 @@ export function FormularioRedefinirSenha({ token }: { token: string }) {
       return;
     }
     iniciar(async () => {
-      const { error } = await authClient.resetPassword({ newPassword: senha, token });
-      if (error) {
-        setErro(traduzirErroAuth(error));
-        return;
+      try {
+        const { error } = await authClient.resetPassword({ newPassword: senha, token });
+        if (error) {
+          setErro(traduzirErroAuth(error));
+          return;
+        }
+        toast.success('Senha redefinida. Entre com a nova senha.');
+        router.push('/entrar');
+        router.refresh();
+      } catch (e) {
+        avisarErroInesperado(e);
       }
-      toast.success('Senha redefinida. Entre com a nova senha.');
-      router.push('/entrar');
-      router.refresh();
     });
   }
 

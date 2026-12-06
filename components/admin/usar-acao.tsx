@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useRef, useTransition } from 'react';
 import { toast } from 'sonner';
+import { avisarErroInesperado } from '@/components/erro-inesperado';
 import type { ResultadoAcao } from '@/lib/erros';
 
 type Falha = Extract<ResultadoAcao<unknown>, { ok: false }>;
@@ -32,8 +33,8 @@ export function useAcao() {
       let r: ResultadoAcao<T>;
       try {
         r = await acao();
-      } catch {
-        toast.error('Erro inesperado. Tente novamente em instantes.');
+      } catch (e) {
+        avisarErroInesperado(e);
         return;
       } finally {
         emCurso.current = false;

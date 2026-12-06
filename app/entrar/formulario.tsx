@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { aoEnviar, Campo, CAMPO_INPUT, ErroFormulario } from '@/components/campos-jogador';
+import { avisarErroInesperado } from '@/components/erro-inesperado';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { authClient } from '@/lib/auth-client';
@@ -25,29 +26,37 @@ export function FormularioEntrar({ googleHabilitado, voltar, erroInicial }: Prop
   function entrar(form: FormData) {
     setErro(null);
     iniciar(async () => {
-      const { error } = await authClient.signIn.email({
-        email: String(form.get('email') ?? ''),
-        password: String(form.get('senha') ?? ''),
-      });
-      if (error) {
-        setErro(traduzirErroAuth(error));
-        return;
+      try {
+        const { error } = await authClient.signIn.email({
+          email: String(form.get('email') ?? ''),
+          password: String(form.get('senha') ?? ''),
+        });
+        if (error) {
+          setErro(traduzirErroAuth(error));
+          return;
+        }
+        router.push(aposLogin);
+        router.refresh();
+      } catch (e) {
+        avisarErroInesperado(e);
       }
-      router.push(aposLogin);
-      router.refresh();
     });
   }
 
   function entrarComGoogle() {
     setErro(null);
     iniciar(async () => {
-      const { error } = await authClient.signIn.social({
-        provider: 'google',
-        callbackURL: aposLogin,
-        newUserCallbackURL: aposLogin,
-        errorCallbackURL: '/entrar',
-      });
-      if (error) setErro(traduzirErroAuth(error));
+      try {
+        const { error } = await authClient.signIn.social({
+          provider: 'google',
+          callbackURL: aposLogin,
+          newUserCallbackURL: aposLogin,
+          errorCallbackURL: '/entrar',
+        });
+        if (error) setErro(traduzirErroAuth(error));
+      } catch (e) {
+        avisarErroInesperado(e);
+      }
     });
   }
 

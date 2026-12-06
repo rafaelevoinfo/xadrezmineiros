@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { aoEnviar, Campo, CAMPO_INPUT, ErroFormulario } from '@/components/campos-jogador';
+import { avisarErroInesperado } from '@/components/erro-inesperado';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { authClient } from '@/lib/auth-client';
@@ -15,15 +16,19 @@ export function FormularioRecuperarSenha() {
   function enviar(form: FormData) {
     setErro(null);
     iniciar(async () => {
-      const { error } = await authClient.requestPasswordReset({
-        email: String(form.get('email') ?? ''),
-        redirectTo: '/redefinir-senha',
-      });
-      if (error) {
-        setErro(traduzirErroAuth(error));
-        return;
+      try {
+        const { error } = await authClient.requestPasswordReset({
+          email: String(form.get('email') ?? ''),
+          redirectTo: '/redefinir-senha',
+        });
+        if (error) {
+          setErro(traduzirErroAuth(error));
+          return;
+        }
+        setEnviado(true);
+      } catch (e) {
+        avisarErroInesperado(e);
       }
-      setEnviado(true);
     });
   }
 

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { toast } from 'sonner';
 import { cancelar, inscrever } from '@/app/actions/inscricao';
+import { avisarErroInesperado } from '@/components/erro-inesperado';
 import { Button } from '@/components/ui/button';
 
 type Props = {
@@ -24,18 +25,22 @@ export function Inscricao({ torneioId, logado, inscrito, inscricoesAbertas, naoI
 
   function executar(acao: 'inscrever' | 'cancelar') {
     iniciar(async () => {
-      const r = acao === 'inscrever' ? await inscrever(torneioId) : await cancelar(torneioId);
-      if (r.ok) {
-        toast.success(acao === 'inscrever' ? 'Inscrição confirmada!' : 'Inscrição cancelada.');
-        router.refresh();
-        return;
+      try {
+        const r = acao === 'inscrever' ? await inscrever(torneioId) : await cancelar(torneioId);
+        if (r.ok) {
+          toast.success(acao === 'inscrever' ? 'Inscrição confirmada!' : 'Inscrição cancelada.');
+          router.refresh();
+          return;
+        }
+        if (r.codigo === 'PERFIL_INCOMPLETO') {
+          toast.info(r.erro);
+          router.push(`/perfil/completar?voltar=${encodeURIComponent(caminho)}`);
+          return;
+        }
+        toast.error(r.erro);
+      } catch (e) {
+        avisarErroInesperado(e);
       }
-      if (r.codigo === 'PERFIL_INCOMPLETO') {
-        toast.info(r.erro);
-        router.push(`/perfil/completar?voltar=${encodeURIComponent(caminho)}`);
-        return;
-      }
-      toast.error(r.erro);
     });
   }
 

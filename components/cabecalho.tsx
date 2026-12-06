@@ -1,5 +1,6 @@
 import { ChevronDownIcon } from 'lucide-react';
 import Link from 'next/link';
+import { unstable_rethrow } from 'next/navigation';
 import { BotaoSair } from '@/components/botao-sair';
 import { Logo } from '@/components/logo';
 import { MenuCelular } from '@/components/menu-celular';
@@ -15,8 +16,20 @@ const FOCO =
   'rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-dourado';
 const LINK = `text-fundo/85 transition-colors hover:text-dourado ${FOCO}`;
 
+/** Sessão para o cabeçalho; se o banco ou a auth falharem, mostra a versão deslogada. */
+async function sessaoOuNula() {
+  try {
+    return await obterSessao();
+  } catch (e) {
+    // Sinais internos do Next (ex. `headers()` marcando a rota como dinâmica) seguem adiante.
+    unstable_rethrow(e);
+    console.error('Cabeçalho: falha ao obter a sessão', e);
+    return null;
+  }
+}
+
 export async function Cabecalho() {
-  const sessao = await obterSessao();
+  const sessao = await sessaoOuNula();
   const logado = sessao !== null;
   const admin = sessao?.usuario.papel === 'ADMIN';
 

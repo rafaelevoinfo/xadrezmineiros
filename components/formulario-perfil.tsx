@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { salvarPerfil } from '@/app/actions/conta';
 import { aoEnviar, CamposJogador, ErroFormulario } from '@/components/campos-jogador';
+import { avisarErroInesperado } from '@/components/erro-inesperado';
 import { Button } from '@/components/ui/button';
 import type { ValoresJogador } from '@/lib/perfil';
 
@@ -23,15 +24,19 @@ export function FormularioPerfil({ valores, destino, textoBotao = 'Salvar' }: Pr
   function enviar(form: FormData) {
     setErro(null);
     iniciar(async () => {
-      const r = await salvarPerfil(form);
-      if (!r.ok) {
-        setErro(r.erro);
-        return;
+      try {
+        const r = await salvarPerfil(form);
+        if (!r.ok) {
+          setErro(r.erro);
+          return;
+        }
+        if (r.dados.aviso) toast.warning(r.dados.aviso, { duration: Infinity, closeButton: true });
+        else toast.success('Dados salvos.');
+        if (destino) router.push(destino);
+        router.refresh();
+      } catch (e) {
+        avisarErroInesperado(e);
       }
-      if (r.dados.aviso) toast.warning(r.dados.aviso, { duration: Infinity, closeButton: true });
-      else toast.success('Dados salvos.');
-      if (destino) router.push(destino);
-      router.refresh();
     });
   }
 

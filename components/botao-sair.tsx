@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { toast } from 'sonner';
+import { avisarErroInesperado } from '@/components/erro-inesperado';
 import { authClient } from '@/lib/auth-client';
 import { cn } from '@/lib/utils';
 
@@ -12,13 +13,17 @@ export function useSair() {
   const [saindo, iniciar] = useTransition();
   const sair = () =>
     iniciar(async () => {
-      const { error } = await authClient.signOut();
-      if (error) {
-        toast.error('Não foi possível sair. Tente novamente.');
-        return;
+      try {
+        const { error } = await authClient.signOut();
+        if (error) {
+          toast.error('Não foi possível sair. Tente novamente.');
+          return;
+        }
+        router.push('/');
+        router.refresh();
+      } catch (e) {
+        avisarErroInesperado(e);
       }
-      router.push('/');
-      router.refresh();
     });
   return { sair, saindo };
 }
