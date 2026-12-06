@@ -1,16 +1,11 @@
 import { TrophyIcon } from 'lucide-react';
 import type { JogadorPublico } from '@/lib/torneio/consultas';
-import { formatarNumero } from '@/lib/torneio/formato';
+import { colunasDesempate, formatarNumero } from '@/lib/torneio/formato';
 import { cn } from '@/lib/utils';
-
-const DESEMPATES = [
-  { chave: 'medianBuchholz', sigla: 'MB', nome: 'Mediana Buchholz' },
-  { chave: 'buchholz', sigla: 'BH', nome: 'Buchholz' },
-  { chave: 'sonnebornBerger', sigla: 'SB', nome: 'Sonneborn-Berger' },
-] as const;
 
 type Props = {
   linhas: JogadorPublico[];
+  tipo: 'SUICO' | 'PONTOS_CORRIDOS';
   mostrarDesempates?: boolean;
   /** Torneio finalizado: destaca o 1º colocado como campeão. */
   destacarCampeao?: boolean;
@@ -33,9 +28,10 @@ function Campeao() {
   );
 }
 
-export function TabelaClassificacao({ linhas, mostrarDesempates, destacarCampeao }: Props) {
+export function TabelaClassificacao({ linhas, tipo, mostrarDesempates, destacarCampeao }: Props) {
+  const colunas = colunasDesempate(tipo);
   const ehCampeao = (j: JogadorPublico) => destacarCampeao === true && j.posicao === 1;
-  const desempates = (j: JogadorPublico) => DESEMPATES.map((d) => j.desempates?.[d.chave] ?? null);
+  const desempates = (j: JogadorPublico) => colunas.map((d) => j.desempates?.[d.chave] ?? null);
 
   return (
     <>
@@ -58,7 +54,7 @@ export function TabelaClassificacao({ linhas, mostrarDesempates, destacarCampeao
                 Pontos
               </th>
               {mostrarDesempates &&
-                DESEMPATES.map((d) => (
+                colunas.map((d) => (
                   <th key={d.chave} scope="col" className="px-3 py-2 text-right font-medium">
                     <abbr title={d.nome} className="no-underline">
                       {d.sigla}
@@ -131,7 +127,7 @@ export function TabelaClassificacao({ linhas, mostrarDesempates, destacarCampeao
             </div>
             {mostrarDesempates && (
               <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 border-t border-borda pt-2 pl-10 text-xs text-secundario">
-                {DESEMPATES.map((d, i) => {
+                {colunas.map((d, i) => {
                   const v = desempates(j)[i];
                   return (
                     <div key={d.chave} className="flex gap-1">
@@ -149,6 +145,12 @@ export function TabelaClassificacao({ linhas, mostrarDesempates, destacarCampeao
           </li>
         ))}
       </ol>
+
+      {mostrarDesempates && tipo === 'PONTOS_CORRIDOS' && (
+        <p className="mt-2 text-xs text-secundario">
+          Desempate: Sonneborn-Berger, depois confronto direto.
+        </p>
+      )}
     </>
   );
 }

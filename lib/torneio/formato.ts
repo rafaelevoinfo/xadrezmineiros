@@ -20,3 +20,17 @@ export function textoResultado(p: Pick<PartidaPublica, 'negras' | 'resultado' | 
   const placar = PLACAR[p.resultado] ?? p.resultado;
   return p.wo ? `${placar} (W.O.)` : placar;
 }
+
+const DESEMPATES = [
+  { chave: 'medianBuchholz', sigla: 'MB', nome: 'Mediana Buchholz' },
+  { chave: 'buchholz', sigla: 'BH', nome: 'Buchholz' },
+  { chave: 'sonnebornBerger', sigla: 'SB', nome: 'Sonneborn-Berger' },
+] as const;
+
+/**
+ * Colunas de desempate da classificação, conforme os critérios do motor: o suíço usa MB, BH e
+ * SB; pontos corridos usa SB e depois confronto direto (que não tem número a mostrar).
+ */
+export function colunasDesempate(tipo: 'SUICO' | 'PONTOS_CORRIDOS') {
+  return tipo === 'SUICO' ? DESEMPATES : DESEMPATES.filter((d) => d.chave === 'sonnebornBerger');
+}

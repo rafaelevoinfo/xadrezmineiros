@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatarNumero, textoResultado } from '@/lib/torneio/formato';
+import { colunasDesempate, formatarNumero, textoResultado } from '@/lib/torneio/formato';
 
 const negras = { nome: 'B' };
 
@@ -23,5 +23,12 @@ describe('formatarNumero', () => {
     expect(formatarNumero(2.5)).toBe('2,5');
     expect(formatarNumero(3)).toBe('3');
     expect(formatarNumero(10.756)).toBe('10,76');
+  });
+});
+
+describe('colunasDesempate', () => {
+  it('suíço mostra MB, BH e SB; pontos corridos só SB', () => {
+    expect(colunasDesempate('SUICO').map((c) => c.sigla)).toEqual(['MB', 'BH', 'SB']);
+    expect(colunasDesempate('PONTOS_CORRIDOS').map((c) => c.sigla)).toEqual(['SB']);
   });
 });

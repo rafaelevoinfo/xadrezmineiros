@@ -107,6 +107,7 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
           ) : (
             <TabelaClassificacao
               linhas={t.classificacao}
+              tipo={t.tipo}
               mostrarDesempates
               destacarCampeao={t.status === 'FINALIZADO'}
             />

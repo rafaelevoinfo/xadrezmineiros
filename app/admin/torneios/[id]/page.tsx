@@ -73,6 +73,7 @@ export default async function GerenciarTorneio({ params }: PageProps<'/admin/tor
       ) : (
         <TabelaClassificacao
           linhas={t.classificacao}
+          tipo={t.tipo}
           mostrarDesempates
           destacarCampeao={t.status === 'FINALIZADO'}
         />
