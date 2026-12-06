@@ -1,8 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
-import { toast } from 'sonner';
+import { useState } from 'react';
 import { salvarTorneio } from '@/app/actions/torneio';
 import { aoEnviar, Campo, CAMPO_INPUT, ErroFormulario } from '@/components/campos-jogador';
 import { Button } from '@/components/ui/button';
@@ -18,6 +17,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { useAcao } from './usar-acao';
 
 export type ValoresTorneio = {
   id: string;
@@ -41,7 +41,9 @@ type Props = {
 /** Criação e edição do torneio. Depois do início, tipo, rodadas, ritmo e data ficam travados. */
 export function FormTorneio({ valores, destino }: Props) {
   const router = useRouter();
-  const [pendente, iniciar] = useTransition();
+  // `useAcao` trava o clique duplo; depois de criar, o botão segue travado até a navegação.
+  const { pendente, executar } = useAcao();
+  const [criado, setCriado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [tipo, setTipo] = useState<'SUICO' | 'PONTOS_CORRIDOS'>(valores?.tipo ?? 'SUICO');
   const [qtde, setQtde] = useState(String(valores?.qtdeRodadas ?? 5));
@@ -57,25 +59,19 @@ export function FormTorneio({ valores, destino }: Props) {
 
   function enviar(form: FormData) {
     setErro(null);
-    iniciar(async () => {
-      let r;
-      try {
-        r = await salvarTorneio(valores?.id ?? null, form);
-      } catch {
-        r = { ok: false as const, erro: 'Erro inesperado. Tente novamente em instantes.' };
-      }
-      if (!r.ok) {
+    executar(() => salvarTorneio(valores?.id ?? null, form), {
+      sucesso: valores ? 'Torneio salvo.' : 'Torneio criado. Agora inscreva os jogadores.',
+      aoSucesso: ({ id }) => {
+        if (!valores) {
+          setCriado(true);
+          router.push(`/admin/torneios/${id}?aba=jogadores`);
+        } else if (destino) {
+          router.push(destino);
+        }
+      },
+      aoErro: (r) => {
         setErro(r.erro);
-        toast.error(r.erro);
-        return;
-      }
-      if (!valores) {
-        toast.success('Torneio criado. Agora inscreva os jogadores.');
-        router.push(`/admin/torneios/${r.dados.id}?aba=jogadores`);
-        return;
-      }
-      toast.success('Torneio salvo.');
-      if (destino) router.push(destino);
+      },
     });
   }
 
@@ -177,8 +173,13 @@ export function FormTorneio({ valores, destino }: Props) {
         />
         <Label htmlFor="inscricoesAbertas">Inscrições abertas</Label>
       </div>
-      <Button type="submit" size="lg" className="mt-2 h-10 sm:w-fit sm:px-6" disabled={pendente}>
-        {pendente ? 'Salvando…' : valores ? 'Salvar alterações' : 'Criar torneio'}
+      <Button
+        type="submit"
+        size="lg"
+        className="mt-2 h-10 sm:w-fit sm:px-6"
+        disabled={pendente || criado}
+      >
+        {pendente || criado ? 'Salvando…' : valores ? 'Salvar alterações' : 'Criar torneio'}
       </Button>
     </form>
   );
