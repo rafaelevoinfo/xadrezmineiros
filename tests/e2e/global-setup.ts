@@ -1,4 +1,4 @@
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { ADMIN, ADMIN2, ambienteE2E, SENHA } from './ambiente';
 
 /**
@@ -8,10 +8,12 @@ import { ADMIN, ADMIN2, ambienteE2E, SENHA } from './ambiente';
  */
 export default function globalSetup() {
   const env = ambienteE2E();
-  const rodar = (comando: string) => execSync(comando, { stdio: 'inherit', env });
+  const tsx = (...args: string[]) =>
+    // Sem shell: a senha e o nome vão como argumentos, sem interpretação do shell.
+    execFileSync(process.execPath, ['--import', 'tsx', ...args], { stdio: 'inherit', env });
 
-  rodar('npx prisma migrate deploy');
-  rodar('npx tsx tests/e2e/preparar-banco.ts');
-  rodar(`npx tsx scripts/criar-admin.ts --email ${ADMIN} --senha ${SENHA} --nome "Admin E2E"`);
-  rodar(`npx tsx scripts/criar-admin.ts --email ${ADMIN2} --senha ${SENHA} --nome "Admin Dois"`);
+  execSync('npx prisma migrate deploy', { stdio: 'inherit', env });
+  tsx('tests/e2e/preparar-banco.ts');
+  tsx('scripts/criar-admin.ts', '--email', ADMIN, '--senha', SENHA, '--nome', 'Admin E2E');
+  tsx('scripts/criar-admin.ts', '--email', ADMIN2, '--senha', SENHA, '--nome', 'Admin Dois');
 }

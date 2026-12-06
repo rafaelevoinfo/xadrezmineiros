@@ -16,8 +16,12 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: 'npm run build && npm start',
-    url: URL_BASE,
+    // O webServer sobe ANTES do globalSetup: migra primeiro (banco novo não tem tabelas) e usa uma
+    // rota que não consulta o banco como sinal de pronto.
+    // `next start` avisa que `output: 'standalone'` não o suporta; funciona no e2e. Em produção
+    // (Docker), rode `.next/standalone/server.js` com `public/` e `.next/static/` copiados.
+    command: 'npx prisma migrate deploy && npm run build && npm start',
+    url: `${URL_BASE}/entrar`,
     env: ambienteE2E() as Record<string, string>,
     reuseExistingServer: false,
     timeout: 300_000,
