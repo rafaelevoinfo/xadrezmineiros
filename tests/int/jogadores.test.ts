@@ -147,6 +147,21 @@ describe('buscarJogadores', () => {
     });
     expect(await buscarJogadores('zeta')).toHaveLength(50);
   });
+
+  it('semConta lista só jogadores sem usuário vinculado', async () => {
+    await prisma.user.create({
+      data: { id: 'uc', name: 'Com', email: 'com@x.com', emailVerified: true },
+    });
+    await prisma.jogador.create({ data: { nome: 'Zé Com Conta', usuarioId: 'uc' } });
+    await criarJogador({ nome: 'Zé Sem Conta', sexo: 'M' });
+    expect((await buscarJogadores('zé')).map((j) => j.nome).sort()).toEqual([
+      'Zé Com Conta',
+      'Zé Sem Conta',
+    ]);
+    expect((await buscarJogadores('zé', { semConta: true })).map((j) => j.nome)).toEqual([
+      'Zé Sem Conta',
+    ]);
+  });
 });
 
 describe('completarCadastroConta', () => {

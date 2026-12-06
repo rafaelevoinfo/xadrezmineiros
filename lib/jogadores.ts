@@ -69,11 +69,7 @@ const campos = {
   dataNascimento: z.preprocess(vazioParaNulo, dataNascimento.nullish()),
   cpf: z.preprocess(
     vazioParaNulo,
-    z
-      .string()
-      .refine(cpfValido, 'CPF inválido.')
-      .transform(normalizarCpf)
-      .nullish(),
+    z.string().refine(cpfValido, 'CPF inválido.').transform(normalizarCpf).nullish(),
   ),
 };
 
@@ -201,10 +197,16 @@ export async function excluirJogador(id: string): Promise<void> {
 }
 
 /** Nome ou e-mail contendo o termo; a collation utf8mb4_0900_ai_ci ignora acento e caixa. */
-export async function buscarJogadores(termo: string): Promise<Jogador[]> {
+export async function buscarJogadores(
+  termo: string,
+  opcoes: { semConta?: boolean } = {},
+): Promise<Jogador[]> {
   const t = termo.trim();
   return prisma.jogador.findMany({
-    where: t ? { OR: [{ nome: { contains: t } }, { email: { contains: t } }] } : {},
+    where: {
+      ...(t ? { OR: [{ nome: { contains: t } }, { email: { contains: t } }] } : {}),
+      ...(opcoes.semConta ? { usuarioId: null } : {}),
+    },
     orderBy: { nome: 'asc' },
     take: 50,
   });

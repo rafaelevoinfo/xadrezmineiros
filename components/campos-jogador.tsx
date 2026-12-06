@@ -59,9 +59,12 @@ export function ErroFormulario({ mensagem }: { mensagem: string | null }) {
  */
 export function CamposJogador({
   valores,
+  dicaCpf = 'Ajuda o organizador a encontrar seu histórico.',
   children,
 }: {
   valores?: Partial<ValoresJogador>;
+  /** Texto de ajuda do CPF (o admin usa outro). */
+  dicaCpf?: string;
   children?: React.ReactNode;
 }) {
   return (
@@ -114,7 +117,7 @@ export function CamposJogador({
           />
         </Campo>
       </div>
-      <Campo id="cpf" rotulo="CPF (opcional)" dica="Ajuda o organizador a encontrar seu histórico.">
+      <Campo id="cpf" rotulo="CPF (opcional)" dica={dicaCpf}>
         <Input
           id="cpf"
           name="cpf"

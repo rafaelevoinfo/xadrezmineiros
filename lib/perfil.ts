@@ -9,7 +9,7 @@ export type ValoresJogador = {
   cpf: string;
 };
 
-function formatarCpf(cpf: string): string {
+export function formatarCpf(cpf: string): string {
   return /^\d{11}$/.test(cpf) ? cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : cpf;
 }
 

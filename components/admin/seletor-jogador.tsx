@@ -6,10 +6,15 @@ import { buscarJogadoresAcao, type JogadorEncontrado } from '@/app/actions/torne
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import type { ResultadoAcao } from '@/lib/erros';
 
 type Props = {
   /** Jogadores que já estão no torneio (não aparecem na lista). */
-  inscritos: string[];
+  inscritos?: string[];
+  /** Busca alternativa (padrão: todos os jogadores). */
+  buscar?: (termo: string) => Promise<ResultadoAcao<JogadorEncontrado[]>>;
+  /** Texto quando a busca não devolve ninguém. */
+  semResultado?: string;
   /** Ação de inscrever; `pendente` vem de quem chama. */
   aoEscolher: (jogador: JogadorEncontrado) => void;
   pendente: boolean;
@@ -17,7 +22,14 @@ type Props = {
 };
 
 /** Busca jogadores existentes por nome ou e-mail e devolve o escolhido. */
-export function SeletorJogador({ inscritos, aoEscolher, pendente, rotuloBotao }: Props) {
+export function SeletorJogador({
+  inscritos = [],
+  buscar = buscarJogadoresAcao,
+  semResultado = 'Nenhum jogador encontrado fora do torneio.',
+  aoEscolher,
+  pendente,
+  rotuloBotao,
+}: Props) {
   const [termo, setTermo] = useState('');
   /** Resultado com o termo a que ele se refere (um resultado antigo não vale para o termo novo). */
   const [resultado, setResultado] = useState<{ termo: string; dados: JogadorEncontrado[] } | null>(
@@ -33,7 +45,7 @@ export function SeletorJogador({ inscritos, aoEscolher, pendente, rotuloBotao }:
     const timer = setTimeout(() => {
       iniciar(async () => {
         try {
-          const r = await buscarJogadoresAcao(t);
+          const r = await buscar(t);
           if (cancelado) return;
           setErro(r.ok ? null : r.erro);
           setResultado(r.ok ? { termo: t, dados: r.dados } : null);
@@ -46,7 +58,7 @@ export function SeletorJogador({ inscritos, aoEscolher, pendente, rotuloBotao }:
       cancelado = true;
       clearTimeout(timer);
     };
-  }, [termo]);
+  }, [termo, buscar]);
 
   const atual = termo.trim();
   const curto = atual.length < 2;
@@ -56,7 +68,7 @@ export function SeletorJogador({ inscritos, aoEscolher, pendente, rotuloBotao }:
   if (erro) status = erro;
   else if (!curto && (buscando || !valido)) status = 'Buscando…';
   else if (valido && lista.length === 0) {
-    status = 'Nenhum jogador encontrado fora do torneio.';
+    status = semResultado;
   }
 
   return (
