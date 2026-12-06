@@ -1,0 +1,116 @@
+import { expect, test, type Page } from '@playwright/test';
+import { ADMIN, ADMIN2, ID_TORNEIO_ABERTO, SENHA } from './ambiente';
+
+async function entrar(page: Page, email: string) {
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha').fill(SENHA);
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith('/entrar'));
+}
+
+async function sairDoDialogo(page: Page) {
+  await expect(page.getByRole('dialog')).toBeHidden();
+}
+
+async function criarJogadorSemConta(page: Page, nome: string, rating: number) {
+  await page.getByRole('button', { name: 'Criar jogador sem conta' }).click();
+  const dialogo = page.getByRole('dialog');
+  await dialogo.getByLabel('Nome').fill(nome);
+  await dialogo.getByLabel('Sexo').click();
+  await page.getByRole('option', { name: 'Masculino' }).click();
+  await dialogo.getByLabel('Rating (opcional)').fill(String(rating));
+  await dialogo.getByRole('button', { name: 'Criar e inscrever' }).click();
+  await sairDoDialogo(page);
+  const inscritos = page.getByRole('region', { name: 'Inscritos' });
+  await expect(inscritos.getByRole('listitem').filter({ hasText: nome })).toBeVisible();
+}
+
+/** Lança 1-0 em todas as partidas da rodada atual e espera cada botão ficar marcado. */
+async function lancarBrancasVencem(page: Page, partidas: number) {
+  const botoes = page.getByRole('button', { name: /^1-0 \(vitória das brancas\)/ });
+  await expect(botoes).toHaveCount(partidas);
+  for (let i = 0; i < partidas; i++) {
+    await botoes.nth(i).click();
+    await expect(botoes.nth(i)).toHaveAttribute('aria-pressed', 'true');
+  }
+  await expect(page.getByText(`${partidas} de ${partidas} com resultado`)).toBeVisible();
+}
+
+test('admin conduz um suíço de 2 rodadas até o campeão', async ({ page, browser, baseURL }) => {
+  await entrar(page, ADMIN);
+
+  await page.goto('/admin/torneios/novo');
+  await page.getByLabel('Nome', { exact: true }).fill('E2E Suíço');
+  await page.getByLabel('Rodadas').fill('2');
+  await page.getByLabel('Ritmo').fill('10+0');
+  await page.getByLabel('Data e hora de início').fill('2030-01-01T10:00');
+  await expect(page.getByRole('switch', { name: 'Inscrições abertas' })).toBeChecked();
+  await page.getByRole('button', { name: 'Criar torneio' }).click();
+
+  await page.waitForURL(/\/admin\/torneios\/[^/?]+\?aba=jogadores/);
+  const id = new URL(page.url()).pathname.split('/').pop()!;
+
+  const jogadores: [string, number][] = [
+    ['Jogador A', 2000],
+    ['Jogador B', 1900],
+    ['Jogador C', 1800],
+    ['Jogador D', 1700],
+  ];
+  for (const [nome, rating] of jogadores) await criarJogadorSemConta(page, nome, rating);
+
+  await page.getByRole('tab', { name: 'Configurações' }).click();
+  await page.getByRole('button', { name: 'Iniciar torneio' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Iniciar', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /Rodada 1 de 2/ })).toBeVisible();
+
+  await lancarBrancasVencem(page, 2);
+  await page.getByRole('button', { name: 'Gerar rodada 2' }).click();
+  await expect(page.getByRole('heading', { name: /Rodada 2 de 2/ })).toBeVisible();
+
+  await lancarBrancasVencem(page, 2);
+  await page.getByRole('button', { name: 'Finalizar torneio' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Finalizar', exact: true }).click();
+  await expect(page.getByText('Finalizado', { exact: true }).first()).toBeVisible();
+
+  // Visitante anônimo: contexto novo, sem cookies.
+  const contexto = await browser.newContext({ baseURL });
+  const publica = await contexto.newPage();
+  await publica.goto(`/torneios/${id}`);
+  const campeao = publica.getByRole('row').filter({ hasText: 'Campeão' });
+  await expect(campeao).toHaveCount(1);
+  await expect(campeao.getByRole('cell').nth(0)).toHaveText('1');
+  await expect(campeao.getByRole('cell').nth(2)).toHaveText('2');
+  // Nenhum e-mail no texto visível nem no HTML (o HTML tem "@" de CSS, por isso o domínio).
+  expect(await publica.locator('body').innerText()).not.toContain('@');
+  expect(await publica.content()).not.toContain('e2e.local');
+  await contexto.close();
+});
+
+test('usuário cria conta e se inscreve', async ({ page }) => {
+  await page.goto(`/criar-conta?voltar=${encodeURIComponent(`/torneios/${ID_TORNEIO_ABERTO}`)}`);
+  await page.getByLabel('Nome').fill('Maria E2E');
+  await page.getByLabel('Sexo').click();
+  await page.getByRole('option', { name: 'Feminino' }).click();
+  await page.getByLabel('E-mail').fill('maria@e2e.local');
+  await page.getByLabel('Senha').fill(SENHA);
+  await page.getByRole('button', { name: 'Criar conta' }).click();
+
+  await page.waitForURL(`**/torneios/${ID_TORNEIO_ABERTO}`);
+  await page.getByRole('button', { name: 'Inscrever-me' }).click();
+  await expect(page.getByText('Você está inscrito')).toBeVisible();
+
+  await page.getByRole('tab', { name: /Inscritos/ }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Maria E2E' })).toBeVisible();
+});
+
+test('admin rebaixa a si mesmo quando há outro admin', async ({ page }) => {
+  await entrar(page, ADMIN2);
+  await page.goto('/admin/usuarios');
+  const linha = page.getByRole('row').filter({ hasText: ADMIN2 });
+  await linha.getByRole('button', { name: 'Remover admin' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remover admin' }).click();
+
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('button', { name: 'Admin', exact: true })).toHaveCount(0);
+});

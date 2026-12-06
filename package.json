@@ -13,6 +13,7 @@
     "test": "vitest run --project unit",
     "test:int": "vitest run --project int",
     "format": "prettier --write .",
+    "test:e2e": "playwright test",
     "criar-admin": "tsx --env-file=.env scripts/criar-admin.ts"
   },
   "dependencies": {
@@ -38,6 +39,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24",
     "@types/nodemailer": "^8.0.2",

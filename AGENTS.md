@@ -1,3 +1,7 @@
+# AGENTS.md
+
+Comandos, arquitetura e regras do projeto estão em [CLAUDE.md](./CLAUDE.md).
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

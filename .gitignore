@@ -47,3 +47,7 @@ next-env.d.ts
 
 # brainstorming companion
 .superpowers/
+
+# playwright
+/playwright-report/
+/test-results/

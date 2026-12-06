@@ -1,57 +1,58 @@
 # XadrezMineiros
 
-This project is an Ionic/Angular application for XadrezMineiros.
+Gerenciador de torneios de xadrez: o organizador cria torneios suíços ou de pontos corridos, inscreve jogadores, lança resultados e acompanha a classificação; os jogadores criam conta, se inscrevem e veem rodadas e classificação em páginas públicas.
 
-## How to Deploy
+Stack: Next.js 16, React 19, Prisma 7 + MySQL 8.4, Better Auth (e-mail/senha e Google), Tailwind 4.
 
-This project is deployed to Firebase Hosting. To deploy the application, follow these steps:
+## Requisitos
 
-### Prerequisites
+- Node 24
+- Docker (para o MySQL local)
 
-- [Node.js](https://nodejs.org/) installed.
-- [Firebase CLI](https://firebase.google.com/docs/cli) installed. You can install it with the following command:
-  ```bash
-  npm install -g firebase-tools
-  ```
+## Rodando localmente
 
-### Deployment Steps
+```bash
+git clone <url-do-repositorio> && cd XadrezMineiros
+npm ci
+cp .env.example .env        # depois preencha o .env (veja abaixo)
+docker compose up -d        # MySQL na porta 3307 (cria também o banco xadrez_test)
+npx prisma migrate deploy
+npm run criar-admin -- --email voce@exemplo.com --senha 'SenhaForte123' --nome 'Seu Nome'
+npm run dev                 # http://localhost:3000
+```
 
-1. **Install Dependencies:**
+No `.env`:
 
-   Open a terminal in the project's root directory and run the following command to install the necessary dependencies:
+- `DATABASE_URL` e `DATABASE_URL_TEST` já vêm corretos para o Docker do projeto.
+- `BETTER_AUTH_SECRET`: um segredo aleatório (por exemplo `openssl rand -base64 32`). **Obrigatório em produção.**
+- `BETTER_AUTH_URL`: `http://localhost:3000`. O servidor de dev precisa rodar nessa porta, senão o login falha com "Invalid origin".
+- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`: opcionais (sem eles o botão do Google não aparece).
+- `SMTP_*`: opcionais. Sem SMTP, os links de redefinição de senha são impressos no console do servidor em desenvolvimento.
 
-   ```bash
-   npm install
-   ```
+`docker/init.sql` só roda quando o volume do MySQL é criado pela primeira vez; se o volume já existia, crie o banco `xadrez_test` manualmente.
 
-2. **Build the Application:**
+## Credenciais do Google
 
-   Build the application for production using the following command:
+1. Acesse o [Google Cloud Console](https://console.cloud.google.com/), crie ou escolha um projeto.
+2. Em **APIs e serviços > Tela de permissão OAuth**, configure o app (tipo externo, e-mail de suporte, escopos `email` e `profile`).
+3. Em **Credenciais > Criar credenciais > ID do cliente OAuth**, escolha **Aplicativo da Web**.
+4. Em **URIs de redirecionamento autorizados** adicione:
+   - desenvolvimento: `http://localhost:3000/api/auth/callback/google`
+   - produção: `https://xadrez.proximoturno.com.br/api/auth/callback/google`
+5. Copie o ID e o segredo do cliente para `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`.
 
-   ```bash
-   ng build --prod
-   ```
+## Testes
 
-   If you encounter an error related to OpenSSL (e.g., `ERR_OSSL_EVP_UNSUPPORTED`), you may need to use the following command instead:
+```bash
+npm test            # unitários (sem banco)
+npm run test:int    # integração, contra o MySQL de teste (xadrez_test)
+npm run test:e2e    # Playwright: faz o build e sobe o app na porta 3100
+```
 
-   **For Windows:**
-   ```bash
-   set NODE_OPTIONS=--openssl-legacy-provider && ng build --prod
-   ```
+Na primeira vez no e2e: `npx playwright install chromium`.
 
-   **For Linux/macOS:**
-   ```bash
-   NODE_OPTIONS=--openssl-legacy-provider ng build --prod
-   ```
+Os testes de integração e o e2e **compartilham o banco `xadrez_test`** (ambos apagam os dados): rode um de cada vez, nunca em paralelo.
 
-   This command will create a `www` directory with the production-ready application.
+## Regras do suíço
 
-3. **Deploy to Firebase:**
-
-   Finally, deploy the application to Firebase Hosting with the following command:
-
-   ```bash
-   firebase deploy
-   ```
-
-   This command will upload the contents of the `www` directory to Firebase Hosting. After the command finishes, the application will be available at the project's Firebase URL.
+O número de rodadas de um torneio suíço deve ser no máximo o número de jogadores ativos menos 2 (por exemplo, 4 jogadores permitem até 2 rodadas). Acima disso o emparceiramento trava; use pontos corridos ou reduza as rodadas.
