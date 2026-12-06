@@ -388,6 +388,13 @@ export async function incluirJogadorAtrasado(torneioId: string, jogadorId: strin
         'Só é possível incluir jogador atrasado em torneio suíço.',
       );
     }
+    // O atrasado só joga a partir da próxima rodada; na última ele não jogaria nenhuma.
+    if (motor.ehUltimaRodada()) {
+      throw new ErroDominio(
+        'TORNEIO_NA_ULTIMA_RODADA',
+        'O torneio já está na última rodada; não há rodada para o jogador atrasado.',
+      );
+    }
     const jogador = await tx.jogador.findUnique({ where: { id: jogadorId } });
     if (!jogador) throw new ErroDominio('JOGADOR_NAO_ENCONTRADO', 'Jogador não encontrado.');
     const existente = await tx.torneioJogador.findUnique({

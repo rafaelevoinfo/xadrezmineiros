@@ -324,6 +324,17 @@ describe('incluirJogadorAtrasado', () => {
     expect(rodada2.some((p) => p.brancasId === ins.id || p.negrasId === ins.id)).toBe(true);
   });
 
+  it('incluirJogadorAtrasado na última rodada lança TORNEIO_NA_ULTIMA_RODADA', async () => {
+    const id = await torneioIniciado('SUICO', 4, 2);
+    await completarRodada(id, 1);
+    await gerarProximaRodada(id, 1);
+    const atrasado = await novoJogador();
+    expect(await codigoDe(incluirJogadorAtrasado(id, atrasado.id))).toBe(
+      'TORNEIO_NA_ULTIMA_RODADA',
+    );
+    expect(await prisma.torneioJogador.count({ where: { jogadorId: atrasado.id } })).toBe(0);
+  });
+
   it('incluirJogadorAtrasado em pontos corridos lança ATRASADO_SO_SUICO', async () => {
     const id = await torneioIniciado('PONTOS_CORRIDOS', 4, 1);
     const atrasado = await novoJogador();

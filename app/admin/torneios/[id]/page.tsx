@@ -87,6 +87,7 @@ export default async function GerenciarTorneio({ params }: PageProps<'/admin/tor
           status={t.status}
           tipo={t.tipo}
           inscritos={inscritosPorNome}
+          naUltimaRodada={emAndamento && t.totalRodadas !== null && t.rodadaAtual >= t.totalRodadas}
         />
       ),
     },

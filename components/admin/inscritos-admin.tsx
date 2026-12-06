@@ -31,12 +31,15 @@ type Props = {
   status: 'CRIADO' | 'EM_ANDAMENTO' | 'FINALIZADO';
   tipo: 'SUICO' | 'PONTOS_CORRIDOS';
   inscritos: JogadorAdmin[];
+  /** Na última rodada do suíço não há rodada para um atrasado jogar. */
+  naUltimaRodada: boolean;
 };
 
 /** Aba "Jogadores": inscrever/remover antes do início; incluir atrasado e retirar depois. */
-export function InscritosAdmin({ torneioId, status, tipo, inscritos }: Props) {
+export function InscritosAdmin({ torneioId, status, tipo, inscritos, naUltimaRodada }: Props) {
   const naoIniciado = status === 'CRIADO';
-  const podeIncluir = naoIniciado || (status === 'EM_ANDAMENTO' && tipo === 'SUICO');
+  const podeIncluir =
+    naoIniciado || (status === 'EM_ANDAMENTO' && tipo === 'SUICO' && !naUltimaRodada);
   const ativos = inscritos.filter((j) => j.ativo).length;
 
   return (

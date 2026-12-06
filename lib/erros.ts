@@ -32,7 +32,9 @@ export const mensagensErro: Record<string, string> = {
   TORNEIO_INICIADO: 'O torneio já começou e isso não pode mais ser alterado.',
   TORNEIO_NAO_INICIADO: 'O torneio ainda não foi iniciado.',
   TORNEIO_FINALIZADO: 'O torneio já foi finalizado.',
-  TORNEIO_NA_ULTIMA_RODADA: 'O torneio já está na última rodada. Finalize o torneio.',
+  TORNEIO_NA_ULTIMA_RODADA:
+    'O torneio já está na última rodada: não há outra rodada a gerar nem como incluir jogador ' +
+    'atrasado. Finalize o torneio quando ela terminar.',
   INSCRICOES_FECHADAS: 'As inscrições deste torneio estão fechadas.',
   INSCRICAO_NAO_ENCONTRADA: 'Inscrição não encontrada. Atualize a página.',
   INSCRICAO_CONFLITANTE:

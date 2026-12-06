@@ -227,6 +227,25 @@ describe('inscrições pelo admin', () => {
     expect(await prisma.jogador.count({ where: { nome: 'Tarde Demais' } })).toBe(0);
   });
 
+  it('na última rodada do suíço não cria o jogador e devolve TORNEIO_NA_ULTIMA_RODADA', async () => {
+    await logar('ADMIN');
+    const id = await torneioCom(4, { qtdeRodadas: '1' });
+    await iniciarTorneioAcao(id);
+    const f = new FormData();
+    f.set('nome', 'Na Última');
+    f.set('sexo', 'M');
+    expect(await criarEInscreverAcao(id, f)).toMatchObject({
+      ok: false,
+      codigo: 'TORNEIO_NA_ULTIMA_RODADA',
+    });
+    expect(await prisma.jogador.count({ where: { nome: 'Na Última' } })).toBe(0);
+    const outro = await novoJogador();
+    expect(await inscreverAdminAcao(id, outro.id)).toMatchObject({
+      ok: false,
+      codigo: 'TORNEIO_NA_ULTIMA_RODADA',
+    });
+  });
+
   it('remover inscrito depois do início é recusado', async () => {
     await logar('ADMIN');
     const id = await torneioCom(5);

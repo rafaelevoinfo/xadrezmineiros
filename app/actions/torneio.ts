@@ -68,7 +68,7 @@ async function torneioDaInscricao(torneioJogadorId: string): Promise<string> {
 async function statusDoTorneio(torneioId: string) {
   const t = await prisma.torneio.findUnique({
     where: { id: torneioId },
-    select: { status: true, tipo: true },
+    select: { status: true, tipo: true, rodadaAtual: true, qtdeRodadas: true },
   });
   if (!t) throw new ErroDominio('TORNEIO_NAO_ENCONTRADO', 'Torneio não encontrado.');
   return t;
@@ -184,6 +184,12 @@ export async function criarEInscreverAcao(
       throw new ErroDominio(
         'ATRASADO_SO_SUICO',
         'Só é possível incluir jogador atrasado em torneio suíço.',
+      );
+    }
+    if (t.status !== 'CRIADO' && t.rodadaAtual >= t.qtdeRodadas) {
+      throw new ErroDominio(
+        'TORNEIO_NA_ULTIMA_RODADA',
+        'O torneio já está na última rodada; não há rodada para o jogador atrasado.',
       );
     }
     const email = form.get('email');
