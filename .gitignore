@@ -34,6 +34,7 @@ yarn-error.log*
 # env files
 .env*
 !.env.example
+!.env.production.example
 
 # vercel
 .vercel
@@ -51,3 +52,6 @@ next-env.d.ts
 # playwright
 /playwright-report/
 /test-results/
+
+# credenciais OAuth baixadas do Google Cloud
+client_secret_*.json

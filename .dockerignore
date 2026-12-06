@@ -1,0 +1,13 @@
+node_modules
+.next
+generated
+coverage
+playwright-report
+test-results
+.git
+.superpowers
+.env*
+!.env.example
+client_secret_*.json
+refatorar.md
+*.log

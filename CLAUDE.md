@@ -15,6 +15,7 @@ Gerenciador de torneios de xadrez (suíço e pontos corridos): Next.js 16 (App R
 - `npx prisma migrate deploy` aplica migrações. **Nunca rode `prisma migrate reset`**: o Prisma 7 o recusa sob agente de IA e a trava não deve ser contornada. Os testes aplicam `migrate deploy` e limpam as tabelas com `limparBanco()` (`tests/suporte/limpar-banco.ts`).
 - Int e e2e compartilham `xadrez_test`: nunca rode os dois ao mesmo tempo (o e2e usa `workers: 1`).
 - O servidor de dev deve rodar na porta da `BETTER_AUTH_URL` (3000); em outra porta o login falha com "Invalid origin". O e2e usa 3100 e define `BETTER_AUTH_URL` para isso.
+- Produção: `docker-compose.prod.yml` (MySQL + container `xadrez-migrations` com `prisma migrate deploy` + app standalone) publicado como Compose no Dokploy; passo a passo em `docs/deploy.md`.
 - Variáveis em `.env` (veja `.env.example`; não commitar). `DATABASE_URL_TEST` aponta para `xadrez_test`.
 
 ## Arquitetura

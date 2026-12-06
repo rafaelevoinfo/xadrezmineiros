@@ -1,0 +1,72 @@
+# Produção (Dokploy, tipo "Compose"): MySQL + container de migrações + app.
+# As variáveis vêm da aba "Environment" do Dokploy (veja docs/deploy.md e .env.production.example).
+# Nomes de serviço com prefixo `xadrez-` para não colidir com outros stacks na dokploy-network.
+
+services:
+  xadrez-db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?defina MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: xadrez
+      MYSQL_USER: xadrez
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?defina MYSQL_PASSWORD}
+      TZ: America/Sao_Paulo
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci
+    volumes:
+      - xadrez-mysql-dados:/var/lib/mysql
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - xadrez-interna
+
+  xadrez-migrations:
+    build:
+      context: .
+      dockerfile: Dockerfile.migrations
+    environment:
+      DATABASE_URL: mysql://xadrez:${MYSQL_PASSWORD}@xadrez-db:3306/xadrez
+    depends_on:
+      xadrez-db:
+        condition: service_healthy
+    restart: 'no'
+    networks:
+      - xadrez-interna
+
+  xadrez-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: mysql://xadrez:${MYSQL_PASSWORD}@xadrez-db:3306/xadrez
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?defina BETTER_AUTH_URL}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?defina BETTER_AUTH_SECRET}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+    expose:
+      - '3000'
+    depends_on:
+      xadrez-db:
+        condition: service_healthy
+      xadrez-migrations:
+        condition: service_completed_successfully
+    networks:
+      - xadrez-interna
+      - dokploy-network
+
+volumes:
+  xadrez-mysql-dados:
+
+networks:
+  xadrez-interna:
+  dokploy-network:
+    external: true

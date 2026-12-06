@@ -1,0 +1,12 @@
+# Aplica as migrações do Prisma (`migrate deploy`) e termina. O app só sobe depois que este
+# container sai com sucesso. Também serve para criar o primeiro admin:
+#   docker compose -f docker-compose.prod.yml run --rm migrations \
+#     "npx tsx scripts/criar-admin.ts --email ... --senha ... --nome ..."
+FROM node:24-bookworm-slim
+WORKDIR /app
+COPY package.json package-lock.json prisma.config.ts ./
+COPY prisma ./prisma
+RUN npm ci
+COPY . .
+ENTRYPOINT ["/bin/sh", "-c"]
+CMD ["npx prisma migrate deploy"]
