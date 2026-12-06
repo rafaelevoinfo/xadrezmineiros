@@ -1,0 +1,169 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model User {
+  id            String    @id
+  name          String    @db.Text
+  email         String
+  emailVerified Boolean   @default(false)
+  image         String?   @db.Text
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  role          Papel     @default(USUARIO)
+  jogador       Jogador?
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?  @db.Text
+  userAgent String?  @db.Text
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId(length: 191)])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String    @db.Text
+  providerId            String    @db.Text
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?   @db.Text
+  refreshToken          String?   @db.Text
+  idToken               String?   @db.Text
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?   @db.Text
+  password              String?   @db.Text
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId(length: 191)])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String   @db.Text
+  value      String   @db.Text
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier(length: 191)])
+  @@map("verification")
+}
+
+enum Papel {
+  ADMIN
+  USUARIO
+}
+
+enum Sexo {
+  M
+  F
+}
+
+enum TipoTorneio {
+  SUICO
+  PONTOS_CORRIDOS
+}
+
+enum StatusTorneio {
+  CRIADO
+  EM_ANDAMENTO
+  FINALIZADO
+}
+
+model Jogador {
+  id             String           @id @default(cuid())
+  nome           String
+  sexo           Sexo? // nulo só para conta Google recém-criada → "completar perfil"
+  email          String?          @unique
+  rating         Int?
+  dataNascimento DateTime?        @db.Date
+  cpf            String?          @unique @db.VarChar(11)
+  usuarioId      String?          @unique
+  usuario        User?            @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  inscricoes     TorneioJogador[]
+  criadoEm       DateTime         @default(now())
+  atualizadoEm   DateTime         @updatedAt
+}
+
+model Torneio {
+  id                String           @id @default(cuid())
+  nome              String
+  descricao         String?          @db.Text
+  tipo              TipoTorneio
+  qtdeRodadas       Int // SUICO: rodadas; PONTOS_CORRIDOS: turnos (1|2)
+  ritmo             String // ex. "10+0"
+  dataInicio        DateTime
+  status            StatusTorneio    @default(CRIADO)
+  inscricoesAbertas Boolean          @default(false)
+  rodadaAtual       Int              @default(0)
+  estadoPareamento  Json?
+  inscritos         TorneioJogador[]
+  rodadas           Rodada[]
+  criadoEm          DateTime         @default(now())
+  atualizadoEm      DateTime         @updatedAt
+}
+
+model TorneioJogador {
+  id              String    @id @default(cuid())
+  torneioId       String
+  torneio         Torneio   @relation(fields: [torneioId], references: [id], onDelete: Cascade)
+  jogadorId       String
+  jogador         Jogador   @relation(fields: [jogadorId], references: [id], onDelete: Restrict)
+  ratingInscricao Int       @default(0)
+  ativo           Boolean   @default(true)
+  pontos          Float     @default(0)
+  ordem           Int       @default(0)
+  desempates      Json? // { medianBuchholz, buchholz, sonnebornBerger }
+  inscritoEm      DateTime  @default(now())
+  partidasBrancas Partida[] @relation("brancas")
+  partidasNegras  Partida[] @relation("negras")
+
+  @@unique([torneioId, jogadorId])
+}
+
+model Rodada {
+  id         String    @id @default(cuid())
+  torneioId  String
+  torneio    Torneio   @relation(fields: [torneioId], references: [id], onDelete: Cascade)
+  numero     Int
+  dataInicio DateTime  @default(now())
+  partidas   Partida[]
+
+  @@unique([torneioId, numero])
+}
+
+model Partida {
+  id             String          @id @default(cuid())
+  rodadaId       String
+  rodada         Rodada          @relation(fields: [rodadaId], references: [id], onDelete: Cascade)
+  brancasId      String
+  brancas        TorneioJogador  @relation("brancas", fields: [brancasId], references: [id], onDelete: Cascade)
+  negrasId       String?
+  negras         TorneioJogador? @relation("negras", fields: [negrasId], references: [id], onDelete: Cascade)
+  resultado      String? // '1-0' | '0-1' | '1/2-1/2' | 'bye'
+  wo             Boolean         @default(false)
+  idPartidaMotor String
+}

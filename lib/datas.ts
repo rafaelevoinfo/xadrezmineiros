@@ -1,0 +1,33 @@
+import { fromZonedTime } from 'date-fns-tz';
+
+const FUSO = 'America/Sao_Paulo';
+
+const fmtData = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: FUSO,
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+});
+
+const fmtDataHora = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: FUSO,
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+export function formatarData(d: Date): string {
+  return fmtData.format(d);
+}
+
+export function formatarDataHora(d: Date): string {
+  return fmtDataHora.format(d).replace(', ', ' ');
+}
+
+/** Interpreta "2026-12-06T20:00" (input datetime-local) no fuso America/Sao_Paulo. */
+export function lerDataHoraLocal(valor: string): Date {
+  return fromZonedTime(valor, FUSO);
+}
