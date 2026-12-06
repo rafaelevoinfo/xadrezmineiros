@@ -78,6 +78,18 @@ describe('criarJogador', () => {
     expect(resultados.filter((c) => c === 'CPF_EM_USO')).toHaveLength(2);
     expect(await prisma.jogador.count()).toBe(1);
   });
+
+  it('corrida: e-mail duplicado com CPFs diferentes é EMAIL_EM_USO, não CPF_EM_USO', async () => {
+    const cpfs = [CPF_A, CPF_B, '39053344705'];
+    const resultados = await Promise.all(
+      cpfs.map((cpf, i) =>
+        codigoDoErro(criarJogador({ nome: `J${i}`, sexo: 'M', email: 'mesmo@x.com', cpf })),
+      ),
+    );
+    expect(resultados.filter((c) => c === 'EMAIL_EM_USO')).toHaveLength(2);
+    expect(resultados.filter((c) => c === 'CPF_EM_USO')).toHaveLength(0);
+    expect(await prisma.jogador.count()).toBe(1);
+  });
 });
 
 describe('atualizarJogador', () => {
@@ -190,6 +202,22 @@ describe('completarCadastroConta', () => {
     const r = await completarCadastroConta(u.id, { nome: 'Eva', sexo: 'F', email: 'x@x.com' });
     expect(r.aviso).toBeDefined();
     expect((await prisma.jogador.findUniqueOrThrow({ where: { id: j.id } })).email).toBeNull();
+  });
+
+  it('com e-mail de outro jogador mantém o CPF e descarta só o e-mail', async () => {
+    const { u, j } = await contaComJogador();
+    await criarJogador({ nome: 'Outro', sexo: 'M', email: 'x@x.com' });
+    const r = await completarCadastroConta(u.id, {
+      nome: 'Eva',
+      sexo: 'F',
+      email: 'x@x.com',
+      cpf: CPF_A,
+    });
+    expect(r.aviso).toBeDefined();
+    expect(await prisma.jogador.findUniqueOrThrow({ where: { id: j.id } })).toMatchObject({
+      email: null,
+      cpf: CPF_A,
+    });
   });
 
   it('conta sem jogador lança JOGADOR_NAO_ENCONTRADO', async () => {

@@ -87,10 +87,20 @@ function validar<T>(esquema: z.ZodType<T>, d: unknown): T {
   return r.data;
 }
 
-/** Campo (e-mail/CPF) que violou a unicidade, a partir do erro P2002 do Prisma. */
+/**
+ * Campo (e-mail/CPF) que violou a unicidade, a partir do erro P2002 do Prisma. Usa só metadados
+ * estruturados (nunca `e.message`, que embute os dados enviados e cita todos os campos): com o
+ * adaptador MariaDB o índice vem em `meta.driverAdapterError.cause.constraint.index`
+ * (ex.: `Jogador_email_key`); em outros drivers, em `meta.target`.
+ */
 export function campoDuplicado(e: unknown): 'email' | 'cpf' | null {
   if (!(e instanceof Prisma.PrismaClientKnownRequestError) || e.code !== 'P2002') return null;
-  const alvo = JSON.stringify(e.meta ?? {}) + e.message;
+  const meta = (e.meta ?? {}) as {
+    target?: unknown;
+    driverAdapterError?: { cause?: { constraint?: { index?: unknown; fields?: unknown } } };
+  };
+  const restricao = meta.driverAdapterError?.cause?.constraint;
+  const alvo = [meta.target, restricao?.index, restricao?.fields].flat().map(String).join(' ');
   if (/cpf/i.test(alvo)) return 'cpf';
   if (/email/i.test(alvo)) return 'email';
   return null;
