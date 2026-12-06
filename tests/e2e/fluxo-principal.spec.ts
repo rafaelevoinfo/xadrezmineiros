@@ -46,10 +46,18 @@ test('admin conduz um suíço de 2 rodadas até o campeão', async ({ page, brow
   await page.getByLabel('Ritmo').fill('10+0');
   await page.getByLabel('Data e hora de início').fill('2030-01-01T10:00');
   await expect(page.getByRole('switch', { name: 'Inscrições abertas' })).toBeChecked();
-  await page.getByRole('button', { name: 'Criar torneio' }).click();
+  // Clique duplo não pode criar dois torneios: dois cliques na mesma tarefa, antes de o React
+  // desabilitar o botão.
+  await page.getByRole('button', { name: 'Criar torneio' }).evaluate((b: HTMLButtonElement) => {
+    b.click();
+    b.click();
+  });
 
   await page.waitForURL(/\/admin\/torneios\/[^/?]+\?aba=jogadores/);
   const id = new URL(page.url()).pathname.split('/').pop()!;
+  await page.goto(`/torneios?busca=${encodeURIComponent('E2E Suíço')}`);
+  await expect(page.getByRole('link', { name: /E2E Suíço/ })).toHaveCount(1);
+  await page.goto(`/admin/torneios/${id}?aba=jogadores`);
 
   const jogadores: [string, number][] = [
     ['Jogador A', 2000],
