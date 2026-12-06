@@ -39,7 +39,7 @@ export function ListaRodadas({ rodadas }: { rodadas: TorneioPublico['rodadas'] }
                     className={cn(
                       'text-xs font-semibold tabular-nums sm:text-center sm:text-sm',
                       bye && 'font-normal text-secundario italic',
-                      pendente && 'font-normal text-secundario',
+                      pendente && 'font-normal text-secundario italic',
                       !bye && !pendente && 'text-destaque',
                     )}
                   >

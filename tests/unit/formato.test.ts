@@ -12,7 +12,7 @@ describe('textoResultado', () => {
     [{ negras, resultado: '0-1', wo: true }, '0–1 (W.O.)'],
     [{ negras: null, resultado: 'bye', wo: false }, 'folga'],
     [{ negras: null, resultado: null, wo: false }, 'folga'],
-    [{ negras, resultado: null, wo: false }, '–'],
+    [{ negras, resultado: null, wo: false }, 'a jogar'],
   ])('%j → %s', (p, esperado) => {
     expect(textoResultado(p)).toBe(esperado);
   });
