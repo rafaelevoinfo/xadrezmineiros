@@ -27,13 +27,13 @@ export function FormularioCriarConta({ voltar }: { voltar: string }) {
       try {
         const r = await criarConta(form);
         if (r.ok) {
+          // O aviso fica aberto (duração infinita) e acompanha a navegação para `voltar`.
           if (r.dados.aviso) {
             toast.warning(r.dados.aviso, { duration: Infinity, closeButton: true });
-            router.push('/');
           } else {
             toast.success('Conta criada. Bem-vindo!');
-            router.push(voltar);
           }
+          router.push(voltar);
           router.refresh();
           return;
         }
