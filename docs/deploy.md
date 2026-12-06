@@ -10,7 +10,14 @@ A stack de produção é o `docker-compose.prod.yml`:
 
 Os nomes têm prefixo `xadrez-` para não colidir com serviços de outros stacks na `dokploy-network`.
 
-## 1. Criar o serviço no Dokploy
+## Estado atual
+
+Já publicado pela API do Dokploy (chave em `/root/.dokploy_token` no VPS): projeto **XadrezMineiros**,
+compose `ljJvUKcWr2V59GpVIcdc9` (appName `xadrezmineiros-cih30j`), branch `feat/reescrita-nextjs`, autodeploy
+ligado, domínio `xadrez.proximoturno.com.br` → `xadrez-app:3000`. Senhas do MySQL e `BETTER_AUTH_SECRET`
+foram geradas no VPS e ficam só na aba Environment.
+
+## 1. Criar o serviço no Dokploy (pela UI, se for refazer)
 
 1. **Projects → Create Project**: `XadrezMineiros`.
 2. Dentro do projeto: **Create Service → Compose**, nome `XadrezMineiros`, tipo **Docker Compose**.
