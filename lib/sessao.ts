@@ -1,0 +1,46 @@
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import type { Jogador, Papel } from '@/generated/prisma/client';
+import { auth } from '@/lib/auth';
+import { prisma } from '@/lib/db';
+import { ErroDominio } from '@/lib/erros';
+
+export type Sessao = {
+  usuario: { id: string; nome: string; email: string; papel: Papel };
+  jogador: Jogador | null;
+};
+
+/** Sessão do usuário atual (com o jogador vinculado), ou `null` se não estiver logado. */
+export async function obterSessao(): Promise<Sessao | null> {
+  const s = await auth.api.getSession({ headers: await headers() });
+  if (!s) return null;
+  const jogador = await prisma.jogador.findUnique({ where: { usuarioId: s.user.id } });
+  return {
+    usuario: {
+      id: s.user.id,
+      nome: s.user.name,
+      email: s.user.email,
+      papel: s.user.role === 'ADMIN' ? 'ADMIN' : 'USUARIO',
+    },
+    jogador,
+  };
+}
+
+/** Para páginas: exige login, senão redireciona para `/entrar`. */
+export async function exigirSessao(): Promise<Sessao> {
+  const s = await obterSessao();
+  if (!s) redirect('/entrar');
+  return s;
+}
+
+/**
+ * Para server actions: exige papel ADMIN, senão lança `ErroDominio('NAO_AUTORIZADO')`.
+ * Nos layouts/páginas, verifique `papel` e use `redirect`.
+ */
+export async function exigirAdmin(): Promise<Sessao> {
+  const s = await obterSessao();
+  if (s?.usuario.papel !== 'ADMIN') {
+    throw new ErroDominio('NAO_AUTORIZADO', 'Acesso restrito a administradores.');
+  }
+  return s;
+}
