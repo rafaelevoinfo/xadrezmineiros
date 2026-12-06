@@ -146,10 +146,45 @@ export function TabelaClassificacao({ linhas, tipo, mostrarDesempates, destacarC
         ))}
       </ol>
 
-      {mostrarDesempates && tipo === 'PONTOS_CORRIDOS' && (
-        <p className="mt-2 text-xs text-secundario">
-          Desempate: Sonneborn-Berger, depois confronto direto.
-        </p>
+      {mostrarDesempates && (
+        <section
+          aria-labelledby="titulo-desempates"
+          className="mt-4 rounded-md border border-borda bg-superficie p-4 text-sm"
+        >
+          <h3 id="titulo-desempates" className="mb-1 font-titulo text-base text-texto">
+            Critérios de desempate
+          </h3>
+          <p className="mb-3 text-secundario">
+            Empatados em pontos são ordenados pelos critérios abaixo, nesta ordem.
+          </p>
+          <ol className="space-y-2">
+            {colunas.map((d, i) => (
+              <li key={d.chave} className="flex gap-2">
+                <span className="shrink-0 font-semibold text-texto tabular-nums">{i + 1}.</span>
+                <span>
+                  <strong className="text-texto">
+                    {d.nome} ({d.sigla})
+                  </strong>
+                  <span className="text-secundario">: {d.descricao}</span>
+                </span>
+              </li>
+            ))}
+            {tipo === 'PONTOS_CORRIDOS' && (
+              <li className="flex gap-2">
+                <span className="shrink-0 font-semibold text-texto tabular-nums">
+                  {colunas.length + 1}.
+                </span>
+                <span>
+                  <strong className="text-texto">Confronto direto</strong>
+                  <span className="text-secundario">
+                    : resultado das partidas entre os jogadores empatados. Não tem número para
+                    mostrar na tabela.
+                  </span>
+                </span>
+              </li>
+            )}
+          </ol>
+        </section>
       )}
     </>
   );

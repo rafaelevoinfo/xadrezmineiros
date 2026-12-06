@@ -110,6 +110,26 @@
   body {
     @apply bg-fundo text-texto;
   }
+  /* Tailwind 4 tirou o cursor de mão dos botões: devolve para tudo que é clicável. */
+  a[href],
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab']:not([aria-disabled='true']),
+  [role='menuitem']:not([data-disabled]),
+  [role='menuitemcheckbox']:not([data-disabled]),
+  [role='option']:not([data-disabled]),
+  [role='checkbox']:not([data-disabled]),
+  [role='switch']:not([data-disabled]),
+  [role='combobox']:not(:disabled),
+  summary,
+  label[for],
+  select:not(:disabled),
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  input[type='submit']:not(:disabled),
+  input[type='button']:not(:disabled) {
+    cursor: pointer;
+  }
   h1,
   h2,
   h3,

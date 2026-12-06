@@ -22,9 +22,27 @@ export function textoResultado(p: Pick<PartidaPublica, 'negras' | 'resultado' | 
 }
 
 const DESEMPATES = [
-  { chave: 'medianBuchholz', sigla: 'MB', nome: 'Mediana Buchholz' },
-  { chave: 'buchholz', sigla: 'BH', nome: 'Buchholz' },
-  { chave: 'sonnebornBerger', sigla: 'SB', nome: 'Sonneborn-Berger' },
+  {
+    chave: 'medianBuchholz',
+    sigla: 'MB',
+    nome: 'Mediana Buchholz',
+    descricao:
+      'Soma dos pontos dos adversários enfrentados, descartando o melhor e o pior deles. Mede a força dos adversários sem que um resultado extremo pese demais.',
+  },
+  {
+    chave: 'buchholz',
+    sigla: 'BH',
+    nome: 'Buchholz',
+    descricao:
+      'Soma dos pontos de todos os adversários enfrentados. Quem enfrentou adversários mais fortes fica à frente.',
+  },
+  {
+    chave: 'sonnebornBerger',
+    sigla: 'SB',
+    nome: 'Sonneborn-Berger',
+    descricao:
+      'Soma dos pontos dos adversários que o jogador venceu, mais metade dos pontos dos adversários com quem empatou. Valoriza bons resultados contra quem foi bem no torneio.',
+  },
 ] as const;
 
 /**
