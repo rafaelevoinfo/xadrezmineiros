@@ -115,7 +115,7 @@ docker-compose.yml  docker/init.sql  .env.example
 
 ---
 
-### Tarefa 1: Trocar o Angular pelo esqueleto Next.js
+### Task 1: Trocar o Angular pelo esqueleto Next.js
 
 **Arquivos:**
 - Remover: `src/`, `e2e/`, `www/` e `angular.json`, além de `ionic.config.json`, `capacitor.config.json`, `karma.conf.js`, `tslint.json`, `tsconfig*.json`, `.browserslistrc`, `firebase.json`, `.firebaserc`, `.firebase/`, `package.json` e `package-lock.json`.
@@ -140,7 +140,7 @@ docker-compose.yml  docker/init.sql  .env.example
 
 ---
 
-### Tarefa 2: Banco (Docker, Prisma 7, schema) e utilitários base
+### Task 2: Banco (Docker, Prisma 7, schema) e utilitários base
 
 **Arquivos:**
 - Criar:
@@ -332,7 +332,7 @@ docker-compose.yml  docker/init.sql  .env.example
 
 ---
 
-### Tarefa 3: Motor de emparceiramento (`MotorTorneio`)
+### Task 3: Motor de emparceiramento (`MotorTorneio`)
 
 Esta tarefa é pura, sem banco: só encapsula a `tournament-organizer` 4.1.1.
 
@@ -453,7 +453,7 @@ Esta tarefa é pura, sem banco: só encapsula a `tournament-organizer` 4.1.1.
 
 ---
 
-### Tarefa 4: Serviço de torneio, parte 1 (cadastro, inscrições e início)
+### Task 4: Serviço de torneio, parte 1 (cadastro, inscrições e início)
 
 **Arquivos:**
 - Criar: `lib/torneio/servico.ts` e `tests/int/torneio-inicio.test.ts`.
@@ -528,7 +528,7 @@ Esta tarefa é pura, sem banco: só encapsula a `tournament-organizer` 4.1.1.
 
 ---
 
-### Tarefa 5: Serviço de torneio, parte 2 (resultados, rodadas, atrasados e retirada)
+### Task 5: Serviço de torneio, parte 2 (resultados, rodadas, atrasados e retirada)
 
 **Arquivos:**
 - Modificar: `lib/torneio/servico.ts`.
@@ -600,7 +600,7 @@ Esta tarefa é pura, sem banco: só encapsula a `tournament-organizer` 4.1.1.
 
 ---
 
-### Tarefa 6: Autenticação (Better Auth), vínculo conta↔jogador e e-mail
+### Task 6: Autenticação (Better Auth), vínculo conta↔jogador e e-mail
 
 **Arquivos:**
 - Criar:
@@ -659,7 +659,7 @@ Esta tarefa é pura, sem banco: só encapsula a `tournament-organizer` 4.1.1.
 
 ---
 
-### Tarefa 7: Serviços de jogadores, conta e usuários
+### Task 7: Serviços de jogadores, conta e usuários
 
 **Arquivos:**
 - Criar: `lib/jogadores.ts`, `lib/usuarios.ts`, `tests/int/jogadores.test.ts` e `tests/int/usuarios.test.ts`.
@@ -709,7 +709,7 @@ Esta tarefa é pura, sem banco: só encapsula a `tournament-organizer` 4.1.1.
 
 ---
 
-### Tarefa 8: Consultas públicas e de admin (DTOs sem dados privados)
+### Task 8: Consultas públicas e de admin (DTOs sem dados privados)
 
 **Arquivos:**
 - Criar: `lib/torneio/consultas.ts` e `tests/int/consultas.test.ts`.
@@ -754,7 +754,7 @@ Esta tarefa é pura, sem banco: só encapsula a `tournament-organizer` 4.1.1.
 
 ---
 
-### Tarefa 9: Identidade visual, layout base e página inicial
+### Task 9: Identidade visual, layout base e página inicial
 
 **Arquivos:**
 - Criar e modificar: `app/layout.tsx`, `app/globals.css`, `app/page.tsx`, `components/logo.tsx`, `components/cabecalho.tsx`, `components/rodape.tsx`, `components/cartao-torneio.tsx` e `components/ui/*` (shadcn).
@@ -797,7 +797,7 @@ Esta tarefa é pura, sem banco: só encapsula a `tournament-organizer` 4.1.1.
 
 ---
 
-### Tarefa 10: Páginas públicas e de conta
+### Task 10: Páginas públicas e de conta
 
 **Arquivos:**
 - Criar:
@@ -870,7 +870,7 @@ Esta tarefa é pura, sem banco: só encapsula a `tournament-organizer` 4.1.1.
 
 ---
 
-### Tarefa 11: Área do admin, torneios
+### Task 11: Área do admin, torneios
 
 **Arquivos:**
 - Criar:
@@ -943,7 +943,7 @@ Esta tarefa é pura, sem banco: só encapsula a `tournament-organizer` 4.1.1.
 
 ---
 
-### Tarefa 12: Área do admin, jogadores e usuários
+### Task 12: Área do admin, jogadores e usuários
 
 **Arquivos:**
 - Criar: `app/admin/jogadores/page.tsx`, `app/admin/usuarios/page.tsx`, `components/admin/form-jogador.tsx` e `app/actions/admin.ts`.
@@ -973,7 +973,7 @@ Esta tarefa é pura, sem banco: só encapsula a `tournament-organizer` 4.1.1.
 
 ---
 
-### Tarefa 13: Teste de ponta a ponta, documentação e verificação final
+### Task 13: Teste de ponta a ponta, documentação e verificação final
 
 **Arquivos:**
 - Criar: `playwright.config.ts`, `tests/e2e/global-setup.ts` e `tests/e2e/fluxo-principal.spec.ts`.
