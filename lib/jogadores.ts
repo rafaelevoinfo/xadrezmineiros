@@ -196,7 +196,10 @@ export async function excluirJogador(id: string): Promise<void> {
   }
 }
 
-/** Nome ou e-mail contendo o termo; a collation utf8mb4_0900_ai_ci ignora acento e caixa. */
+/**
+ * Nome ou e-mail contendo o termo; a collation utf8mb4_unicode_ci das tabelas (definida na
+ * migration) ignora acento e caixa.
+ */
 export async function buscarJogadores(
   termo: string,
   opcoes: { semConta?: boolean } = {},

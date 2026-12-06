@@ -120,7 +120,7 @@ export async function listarTorneios(f: {
 }): Promise<TorneioResumo[]> {
   const busca = f.busca?.trim();
   const linhas = await prisma.torneio.findMany({
-    // a collation utf8mb4_0900_ai_ci ignora acento e caixa
+    // a collation utf8mb4_unicode_ci das tabelas (definida na migration) ignora acento e caixa
     where: {
       ...(busca ? { nome: { contains: busca } } : {}),
       ...(f.incluirFinalizados ? {} : { status: { not: 'FINALIZADO' } }),
