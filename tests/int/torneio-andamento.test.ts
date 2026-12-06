@@ -138,6 +138,37 @@ describe('lancarResultado', () => {
     expect(await codigoDe(lancarResultado('nao-existe', '1-0'))).toBe('PARTIDA_NAO_ENCONTRADA');
     expect(await codigoDe(lancarResultado(p.id, '2-0' as never))).toBe('DADOS_INVALIDOS');
   });
+
+  it('suíço grande: dois lançamentos concorrentes em mesas diferentes', async () => {
+    const id = await torneioIniciado('SUICO', 60, 5);
+    const [mesa1, mesa2, mesa3] = await jogos(id, 1);
+    await lancarResultado(mesa3.id, '1/2-1/2');
+
+    const r = await Promise.allSettled([
+      lancarResultado(mesa1.id, '1-0'),
+      lancarResultado(mesa2.id, '0-1'),
+    ]);
+    expect(r.map((x) => (x.status === 'rejected' ? String(x.reason) : 'ok'))).toEqual(['ok', 'ok']);
+
+    const t = await torneio(id);
+    const esperado = MotorTorneio.carregar(t.estadoPareamento as EstadoMotor).classificacao();
+    const gravado = await prisma.torneioJogador.findMany({ where: { torneioId: id } });
+    expect(gravado).toHaveLength(60);
+    const porId = new Map(gravado.map((g) => [g.id, g]));
+    for (const l of esperado) {
+      const g = porId.get(l.jogadorId)!;
+      expect({
+        pontos: g.pontos,
+        ordem: g.ordem,
+        ativo: g.ativo,
+        desempates: g.desempates,
+      }).toEqual({ pontos: l.pontos, ordem: l.posicao, ativo: l.ativo, desempates: l.desempates });
+    }
+    expect((await inscricao(mesa1.brancasId)).pontos).toBe(1);
+    expect((await inscricao(mesa2.negrasId!)).pontos).toBe(1);
+    expect((await inscricao(mesa3.brancasId)).pontos).toBe(0.5);
+    expect(gravado.reduce((s, g) => s + g.pontos, 0)).toBe(3);
+  }, 180_000);
 });
 
 describe('gerarProximaRodada', () => {

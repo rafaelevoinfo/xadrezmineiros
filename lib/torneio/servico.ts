@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { Prisma } from '@/generated/prisma/client';
 import { prisma, type Tx } from '@/lib/db';
 import { ErroDominio } from '@/lib/erros';
 import { MotorTorneio } from './motor';
@@ -50,6 +51,12 @@ function validar(d: unknown): DadosTorneio {
 }
 
 /**
+ * Opções das transações do serviço. O padrão do Prisma (5 s, 2 s de espera) estoura quando
+ * dois cliques simultâneos esperam o `FOR UPDATE` um do outro num torneio grande.
+ */
+export const OPCOES_TX = { timeout: 20_000, maxWait: 10_000 } as const;
+
+/**
  * Trava a linha do torneio (`SELECT ... FOR UPDATE`) e a devolve já lida. Serializa operações
  * concorrentes sobre o mesmo torneio; deve ser a primeira leitura da transação.
  */
@@ -84,7 +91,7 @@ function igual(a: unknown, b: unknown): boolean {
 }
 
 export async function atualizarTorneio(id: string, d: Partial<DadosTorneio>): Promise<void> {
-  await prisma.$transaction((tx) => atualizarNaTransacao(tx, id, d));
+  await prisma.$transaction((tx) => atualizarNaTransacao(tx, id, d), OPCOES_TX);
 }
 
 async function atualizarNaTransacao(tx: Tx, id: string, d: Partial<DadosTorneio>): Promise<void> {
@@ -128,7 +135,7 @@ export async function excluirTorneio(id: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
     await bloquearTorneioCriado(tx, id);
     await tx.torneio.delete({ where: { id } });
-  });
+  }, OPCOES_TX);
 }
 
 export async function inscreverJogador(
@@ -153,14 +160,14 @@ export async function inscreverJogador(
     await tx.torneioJogador.create({
       data: { torneioId, jogadorId, ratingInscricao: jogador.rating ?? 0 },
     });
-  });
+  }, OPCOES_TX);
 }
 
 export async function cancelarInscricao(torneioId: string, jogadorId: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
     await bloquearTorneioCriado(tx, torneioId);
     await tx.torneioJogador.deleteMany({ where: { torneioId, jogadorId } });
-  });
+  }, OPCOES_TX);
 }
 
 export async function ajustarRatingInscricao(
@@ -175,21 +182,35 @@ export async function ajustarRatingInscricao(
       where: { id: torneioJogadorId },
       data: { ratingInscricao: rating },
     });
-  });
+  }, OPCOES_TX);
 }
 
-/** Grava pontos, ordem, desempates e ativo de cada `TorneioJogador` a partir do motor. */
+/**
+ * Grava pontos, ordem, desempates e ativo de cada `TorneioJogador` a partir do motor, numa única
+ * instrução (um `UPDATE` por jogador levava segundos em torneios grandes).
+ */
 export async function atualizarClassificacao(
   tx: Tx,
   torneioId: string,
   motor: MotorTorneio,
 ): Promise<void> {
-  for (const l of motor.classificacao()) {
-    await tx.torneioJogador.updateMany({
-      where: { id: l.jogadorId, torneioId },
-      data: { pontos: l.pontos, ordem: l.posicao, desempates: l.desempates, ativo: l.ativo },
-    });
-  }
+  const linhas = motor.classificacao();
+  if (linhas.length === 0) return;
+  const casos = (valor: (l: (typeof linhas)[number]) => Prisma.Sql) =>
+    Prisma.join(
+      linhas.map((l) => Prisma.sql`WHEN ${l.jogadorId} THEN ${valor(l)}`),
+      ' ',
+    );
+  await tx.$executeRaw`
+    UPDATE \`TorneioJogador\` SET
+      \`pontos\` = CASE \`id\` ${casos((l) => Prisma.sql`${l.pontos}`)} END,
+      \`ordem\` = CASE \`id\` ${casos((l) => Prisma.sql`${l.posicao}`)} END,
+      \`desempates\` = CASE \`id\` ${casos(
+        (l) => Prisma.sql`CAST(${JSON.stringify(l.desempates)} AS JSON)`,
+      )} END,
+      \`ativo\` = CASE \`id\` ${casos((l) => Prisma.sql`${l.ativo}`)} END
+    WHERE \`torneioId\` = ${torneioId}
+      AND \`id\` IN (${Prisma.join(linhas.map((l) => l.jogadorId))})`;
 }
 
 export async function iniciarTorneio(id: string): Promise<void> {
@@ -235,7 +256,7 @@ export async function iniciarTorneio(id: string): Promise<void> {
       },
     });
     await atualizarClassificacao(tx, id, motor);
-  });
+  }, OPCOES_TX);
 }
 
 // --- Torneio em andamento ---------------------------------------------------------------
@@ -266,7 +287,7 @@ async function comMotor<T>(
     });
     await atualizarClassificacao(tx, torneioId, motor);
     return r;
-  });
+  }, OPCOES_TX);
 }
 
 const esquemaResultado = z.enum(['1-0', '0-1', '1/2-1/2'], { error: 'Resultado inválido.' });
