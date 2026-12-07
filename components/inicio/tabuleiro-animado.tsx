@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { cn } from '@/lib/utils';
+import { criarSondaWebGL } from '@/lib/xadrez3d/webgl';
 
 // three.js só é baixado aqui, e só quando o navegador vai mesmo animar.
 const CenaTabuleiro = dynamic(() => import('./cena-tabuleiro'), { ssr: false });
@@ -11,13 +12,7 @@ const CenaTabuleiro = dynamic(() => import('./cena-tabuleiro'), { ssr: false });
 type Estado = 'inicial' | 'parado' | 'carregando' | 'pronto' | 'falhou';
 type Modo = 'inicial' | 'parado' | 'animar';
 
-function temWebGL(): boolean {
-  try {
-    return !!document.createElement('canvas').getContext('webgl2');
-  } catch {
-    return false;
-  }
-}
+const temWebGL = criarSondaWebGL(() => document.createElement('canvas'));
 
 const semInscricao = () => () => {};
 

@@ -11,10 +11,9 @@ export type Tabuleiro = {
 const COLUNAS = 'abcdefgh';
 
 /**
- * Descobre a grade do tabuleiro a partir da posição inicial das peças no espaço 3D. A casa a1 fica
- * na torre `Castle_W1`; o passo das fileiras vai do rei branco (fileira 1) ao peão à frente dele
- * (fileira 2), e o das colunas da dama branca (d) ao rei branco (e). Assim o sentido do tabuleiro
- * (espelhado ou não) sai das próprias peças.
+ * Descobre a grade do tabuleiro pelas torres dos cantos: `Castle_W1` em a1, `Castle_W2` em h1 e
+ * `Castle_B2` em a8. Medir de canto a canto dilui o quanto cada peça do modelo está fora do centro
+ * da casa, e o sentido do tabuleiro (espelhado ou não) sai das próprias peças.
  */
 export function mapearCasas(pecas: PecaNoEspaco[]): Tabuleiro {
   const achar = (id: IdPeca) => {
@@ -23,11 +22,10 @@ export function mapearCasas(pecas: PecaNoEspaco[]): Tabuleiro {
     return p;
   };
   const a1 = achar('Castle_W1');
-  const rei = achar('King_W');
-  const dama = achar('Queen_W');
-  const peaoE = achar('Pawn_W5');
-  const passoColuna = rei.x - dama.x;
-  const passoFileira = peaoE.z - rei.z;
+  const h1 = achar('Castle_W2');
+  const a8 = achar('Castle_B2');
+  const passoColuna = (h1.x - a1.x) / 7;
+  const passoFileira = (a8.z - a1.z) / 7;
   if (Math.abs(passoColuna) < 1e-6 || Math.abs(passoFileira) < 1e-6) {
     throw new Error('Não consegui medir as casas do tabuleiro.');
   }

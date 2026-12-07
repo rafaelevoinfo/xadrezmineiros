@@ -10,9 +10,9 @@ import {
   POSICAO_INICIAL,
   posicaoNoLance,
   type Casa,
-  type IdPeca,
   type Posicao,
 } from '@/lib/xadrez3d/partida';
+import { coletarPecas, posicionar, type Peca } from '@/lib/xadrez3d/pecas3d';
 import { estadoNoTempo } from '@/lib/xadrez3d/tempo';
 
 const URL_MODELO = '/modelos/xadrez.glb';
@@ -28,15 +28,6 @@ type Props = {
   aoFalhar: () => void;
 };
 
-type Peca = {
-  id: IdPeca;
-  objetos: { obj: THREE.Object3D; origemMundo: THREE.Vector3 }[];
-  /** Onde a peça está no modelo (que vem montado numa posição de meio de jogo). */
-  noModelo: { x: number; z: number };
-};
-
-const ehPeca = /^(King|Queen)_[WB]$|^(Castle|Knight|Bishop)_[WB][12]$|^Pawn_(Body|Top)_[WB][1-8]$/;
-const idDaPeca = (nome: string) => nome.replace(/^Pawn_(Body|Top)_/, 'Pawn_');
 const suave = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 function prepararCena(cena: THREE.Object3D): {
@@ -44,40 +35,14 @@ function prepararCena(cena: THREE.Object3D): {
   tabuleiro: Tabuleiro;
   passo: number;
 } {
-  cena.updateMatrixWorld(true);
-  const porId = new Map<IdPeca, Peca['objetos']>();
-  cena.traverse((obj) => {
-    if (!ehPeca.test(obj.name)) return;
-    const id = idDaPeca(obj.name);
-    const lista = porId.get(id) ?? [];
-    lista.push({ obj, origemMundo: obj.getWorldPosition(new THREE.Vector3()) });
-    porId.set(id, lista);
-  });
-  const tabuleiro = mapearCasas(
-    [...porId].map(([id, objs]) => ({ id, x: objs[0].origemMundo.x, z: objs[0].origemMundo.z })),
-  );
-  const pecas = [...porId].map(([id, objetos]) => ({
-    id,
-    objetos,
-    noModelo: { x: objetos[0].origemMundo.x, z: objetos[0].origemMundo.z },
-  }));
+  const pecas = coletarPecas(cena);
+  const tabuleiro = mapearCasas(pecas.map((p) => ({ id: p.id, ...p.noModelo })));
   const a1 = tabuleiro.centro('a1');
   const a2 = tabuleiro.centro('a2');
   return { pecas, tabuleiro, passo: Math.hypot(a2.x - a1.x, a2.z - a1.z) };
 }
 
-const deslocamento = new THREE.Vector3();
-const alvo = new THREE.Vector3();
 const mira = new THREE.Vector3();
-
-/** Coloca a peça com o deslocamento (em coordenadas do mundo) desde onde ela está no modelo. */
-function posicionar(peca: Peca, dx: number, dy: number, dz: number, visivel: boolean) {
-  for (const { obj, origemMundo } of peca.objetos) {
-    obj.visible = visivel;
-    alvo.copy(origemMundo).add(deslocamento.set(dx, dy, dz));
-    obj.position.copy(obj.parent ? obj.parent.worldToLocal(alvo) : alvo);
-  }
-}
 
 function Partida({ ativo, congelado, aoCarregar }: Omit<Props, 'aoFalhar'>) {
   const { scene } = useGLTF(URL_MODELO, false, true);

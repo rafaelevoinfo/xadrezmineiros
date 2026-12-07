@@ -103,6 +103,20 @@ describe('mapearCasas', () => {
     expect(mapearCasas(pecasEm(true)).posicao).toEqual(posicaoPadrao());
   });
 
+  it('mede a grade pelas torres dos cantos, não por peças vizinhas', () => {
+    // No modelo, as peças não estão exatamente no centro das casas.
+    const pecas = pecasEm(false).map((p) =>
+      p.id === 'Pawn_W5'
+        ? { ...p, z: p.z - 0.004 }
+        : p.id === 'Queen_W'
+          ? { ...p, x: p.x + 0.003 }
+          : p,
+    );
+    const { centro } = mapearCasas(pecas);
+    expect(centro('a8').z).toBeCloseTo(-7 * 0.06);
+    expect(centro('h1').x).toBeCloseTo(7 * 0.06);
+  });
+
   it('dá o centro de casas vazias, como e4', () => {
     const { centro } = mapearCasas(pecasEm(false));
     expect(centro('e4').x).toBeCloseTo(4 * 0.06);
