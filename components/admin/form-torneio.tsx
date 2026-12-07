@@ -156,6 +156,21 @@ export function FormTorneio({ valores, destino }: Props) {
             className={CAMPO_INPUT}
           />
         </Campo>
+        <Campo id="limiteVagas" rotulo="Limite de vagas (opcional)" dica="Em branco: sem limite.">
+          <Input
+            id="limiteVagas"
+            name="limiteVagas"
+            type="number"
+            inputMode="numeric"
+            min={2}
+            max={1000}
+            step={1}
+            defaultValue={valores?.limiteVagas ?? ''}
+            disabled={travado}
+            aria-describedby="limiteVagas-dica"
+            className={CAMPO_INPUT}
+          />
+        </Campo>
         <Campo id="dataInicio" rotulo="Data e hora de início" dica="Horário de Brasília.">
           <Input
             id="dataInicio"
@@ -168,32 +183,7 @@ export function FormTorneio({ valores, destino }: Props) {
             className={CAMPO_INPUT}
           />
         </Campo>
-        <Campo
-          id="limiteVagas"
-          rotulo="Limite de vagas (opcional)"
-          dica="Deixe em branco para não limitar. Com o limite atingido, as inscrições param."
-          className="sm:col-span-2"
-        >
-          <Input
-            id="limiteVagas"
-            name="limiteVagas"
-            type="number"
-            inputMode="numeric"
-            min={2}
-            max={1000}
-            step={1}
-            defaultValue={valores?.limiteVagas ?? ''}
-            disabled={travado}
-            aria-describedby="limiteVagas-dica"
-            className={cn(CAMPO_INPUT, 'sm:max-w-48')}
-          />
-        </Campo>
-        <Campo
-          id="local"
-          rotulo="Local"
-          dica="Nome do lugar e endereço. Ex.: Clube XV, Rua das Flores, 100 — Centro, BH."
-          className="sm:col-span-2"
-        >
+        <Campo id="local" rotulo="Local" dica="Nome do lugar e endereço.">
           <Input
             id="local"
             name="local"
