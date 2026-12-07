@@ -18,7 +18,11 @@ try {
   await pagina.goto(url.href);
   await pagina.locator('[data-estado="pronto"]').waitFor({ timeout: 60_000 });
   await pagina.waitForTimeout(1500); // deixa o ambiente de luz e as texturas assentarem
-  const png = await pagina.locator('[data-estado] canvas').screenshot({ omitBackground: true });
+  // Recorte da página em vez de screenshot do elemento: sem GPU, os quadros são lentos demais para a
+  // espera de "elemento estável" do Playwright.
+  const caixa = await pagina.locator('[data-estado] canvas').boundingBox();
+  if (!caixa) throw new Error('Canvas do tabuleiro não encontrado.');
+  const png = await pagina.screenshot({ clip: caixa, omitBackground: true, timeout: 180_000 });
   const info = await sharp(png)
     .resize(1120, 1120, { fit: 'cover' })
     .webp({ quality: 80, alphaQuality: 90 })

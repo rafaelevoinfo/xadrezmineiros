@@ -17,7 +17,7 @@ export default function Inicio() {
             XadrezMineiros é um grupo de pessoas de Mineiros-GO apaixonadas pelo jogo de xadrez que
             se reuniram em prol da evolução mútua e disseminação do esporte.
           </p>
-          <RedesSociais tamanho="md" className="mt-8" />
+          <RedesSociais tamanho="md" className="mt-8 w-full max-w-xl justify-center" />
         </div>
         <TabuleiroAnimado />
       </section>

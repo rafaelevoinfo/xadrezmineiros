@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { coletarPecas, posicionar } from '@/lib/xadrez3d/pecas3d';
+import { coletarPecas, escurecerVerdes, posicionar } from '@/lib/xadrez3d/pecas3d';
 import { criarSondaWebGL } from '@/lib/xadrez3d/webgl';
 
 /** Como no modelo: Pawn_Top_* é filho de Pawn_Body_*, que fica sob um grupo deslocado. */
@@ -65,5 +65,46 @@ describe('criarSondaWebGL', () => {
       () => ({ getContext: () => null }) as unknown as HTMLCanvasElement,
     );
     expect(temWebGL()).toBe(false);
+  });
+});
+
+describe('materiais das peças pretas', () => {
+  function cenaComMateriais() {
+    const cena = new THREE.Group();
+    const materiais: Record<string, THREE.MeshPhysicalMaterial> = {};
+    for (const nome of [
+      'King_Black',
+      'Queen_Black',
+      'Bishop_Black',
+      'King_White',
+      'Pawn_Top_Black',
+    ]) {
+      const m = new THREE.MeshPhysicalMaterial({ name: nome });
+      if (nome === 'Pawn_Top_Black') m.color.setRGB(0.3, 0.5, 0.45);
+      materiais[nome] = m;
+      cena.add(new THREE.Mesh(new THREE.BufferGeometry(), m));
+    }
+    return { cena, materiais };
+  }
+
+  it('troca o verde da textura por preto no rei, na dama e no bispo pretos', () => {
+    const { cena, materiais } = cenaComMateriais();
+    escurecerVerdes(cena);
+    for (const nome of ['King_Black', 'Queen_Black', 'Bishop_Black']) {
+      const shader = {
+        fragmentShader: 'a\n#include <map_fragment>\nb',
+      } as THREE.WebGLProgramParametersWithUniforms;
+      materiais[nome].onBeforeCompile(shader, {} as THREE.WebGLRenderer);
+      expect(shader.fragmentShader).toMatch(/#include <map_fragment>\n[\s\S]*diffuseColor\.rgb = /);
+      expect(materiais[nome].customProgramCacheKey()).toContain('sem-verde');
+    }
+    expect(materiais.King_White.customProgramCacheKey()).not.toContain('sem-verde');
+  });
+
+  it('deixa o vidro do topo dos peões pretos sem tom verde', () => {
+    const { cena, materiais } = cenaComMateriais();
+    escurecerVerdes(cena);
+    const { r, g, b } = materiais.Pawn_Top_Black.color;
+    expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(0.02);
   });
 });

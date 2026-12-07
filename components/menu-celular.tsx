@@ -1,6 +1,6 @@
 'use client';
 
-import { MenuIcon } from 'lucide-react';
+import { LogOutIcon, MenuIcon, TrophyIcon, UserRoundIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useSair } from '@/components/botao-sair';
 import {
@@ -30,11 +30,17 @@ export function MenuCelular({ logado, admin }: Props) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
         <DropdownMenuItem asChild>
-          <Link href="/torneios">Torneios</Link>
+          <Link href="/torneios">
+            <TrophyIcon aria-hidden />
+            Torneios
+          </Link>
         </DropdownMenuItem>
         {logado ? (
           <DropdownMenuItem asChild>
-            <Link href="/perfil">Meu perfil</Link>
+            <Link href="/perfil">
+              <UserRoundIcon aria-hidden />
+              Meu perfil
+            </Link>
           </DropdownMenuItem>
         ) : (
           <DropdownMenuItem asChild>
@@ -60,6 +66,7 @@ export function MenuCelular({ logado, admin }: Props) {
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem disabled={saindo} onSelect={sair}>
+              <LogOutIcon aria-hidden />
               {saindo ? 'Saindo…' : 'Sair'}
             </DropdownMenuItem>
           </>

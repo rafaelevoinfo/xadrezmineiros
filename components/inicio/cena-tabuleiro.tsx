@@ -12,7 +12,7 @@ import {
   type Casa,
   type Posicao,
 } from '@/lib/xadrez3d/partida';
-import { coletarPecas, posicionar, type Peca } from '@/lib/xadrez3d/pecas3d';
+import { coletarPecas, escurecerVerdes, posicionar, type Peca } from '@/lib/xadrez3d/pecas3d';
 import { estadoNoTempo } from '@/lib/xadrez3d/tempo';
 
 const URL_MODELO = '/modelos/xadrez.glb';
@@ -35,6 +35,7 @@ function prepararCena(cena: THREE.Object3D): {
   tabuleiro: Tabuleiro;
   passo: number;
 } {
+  escurecerVerdes(cena);
   const pecas = coletarPecas(cena);
   const tabuleiro = mapearCasas(pecas.map((p) => ({ id: p.id, ...p.noModelo })));
   const a1 = tabuleiro.centro('a1');
@@ -64,7 +65,7 @@ function Partida({ ativo, congelado, aoCarregar }: Omit<Props, 'aoFalhar'>) {
     const alturaTabuleiro = pecas[0]?.objetos[0].origemMundo.y ?? 0;
     const centro = new THREE.Vector3((a1.x + h8.x) / 2, alturaTabuleiro, (a1.z + h8.z) / 2);
     const anguloBrancas = Math.atan2(e1.x - e8.x, e1.z - e8.z);
-    return { centro, anguloBrancas, raio: passo * 22.5 };
+    return { centro, anguloBrancas, raio: passo * 30 };
   }, [tabuleiro, passo, pecas]);
 
   // Ao desmontar, devolve as peças às casas iniciais (o modelo fica em cache no useGLTF).
