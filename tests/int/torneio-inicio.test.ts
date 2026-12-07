@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { prisma } from '@/lib/db';
 import {
   atualizarTorneio,
@@ -221,5 +221,105 @@ describe('edição e exclusão', () => {
     await excluirTorneio(criado.id);
     expect(await prisma.torneio.count({ where: { id: criado.id } })).toBe(0);
     expect(await prisma.torneioJogador.count({ where: { torneioId: criado.id } })).toBe(0);
+  });
+});
+
+describe('limite de vagas (trava otimista)', () => {
+  const versao = async (id: string) =>
+    (await prisma.torneio.findUniqueOrThrow({ where: { id } })).versao;
+
+  it('recusa a inscrição além do limite, inclusive pelo admin', async () => {
+    const { id } = await novoTorneio({ limiteVagas: 2 });
+    const [a, b, c] = await Promise.all(['A', 'B', 'C'].map((n) => novoJogador(n)));
+    await inscreverJogador(id, a.id, { porAdmin: false });
+    await inscreverJogador(id, b.id, { porAdmin: true });
+    expect(await codigoDe(inscreverJogador(id, c.id, { porAdmin: false }))).toBe('VAGAS_ESGOTADAS');
+    expect(await codigoDe(inscreverJogador(id, c.id, { porAdmin: true }))).toBe('VAGAS_ESGOTADAS');
+    // Cancelar libera a vaga.
+    await prisma.torneioJogador.deleteMany({ where: { torneioId: id, jogadorId: a.id } });
+    await inscreverJogador(id, c.id, { porAdmin: false });
+    expect(await prisma.torneioJogador.count({ where: { torneioId: id } })).toBe(2);
+  });
+
+  it('cada inscrição incrementa a versão do torneio', async () => {
+    const { id } = await novoTorneio();
+    const v0 = await versao(id);
+    await inscreverJogador(id, (await novoJogador('A')).id, { porAdmin: false });
+    expect(await versao(id)).toBe(v0 + 1);
+  });
+
+  it('inscrições simultâneas não passam do limite', async () => {
+    const { id } = await novoTorneio({ limiteVagas: 3 });
+    const jogadores = await Promise.all(
+      Array.from({ length: 8 }, (_, i) => novoJogador(`Concorrente ${i}`)),
+    );
+    const resultados = await Promise.all(
+      jogadores.map((j) => codigoDe(inscreverJogador(id, j.id, { porAdmin: false }))),
+    );
+    expect(resultados.filter((r) => r === undefined)).toHaveLength(3);
+    expect(resultados.filter((r) => r !== undefined)).toEqual(Array(5).fill('VAGAS_ESGOTADAS'));
+    expect(await prisma.torneioJogador.count({ where: { torneioId: id } })).toBe(3);
+  });
+
+  it('sem limite, inscrições simultâneas todas entram (com novas tentativas)', async () => {
+    const { id } = await novoTorneio();
+    const jogadores = await Promise.all(
+      Array.from({ length: 6 }, (_, i) => novoJogador(`Simultâneo ${i}`)),
+    );
+    await Promise.all(jogadores.map((j) => inscreverJogador(id, j.id, { porAdmin: false })));
+    expect(await prisma.torneioJogador.count({ where: { torneioId: id } })).toBe(6);
+  });
+
+  it('inscrição que leu uma versão antiga é refeita e vê o limite novo', async () => {
+    const { id } = await novoTorneio({ limiteVagas: 5 });
+    const [a, b] = await Promise.all(['A', 'B'].map((n) => novoJogador(n)));
+    await inscreverJogador(id, a.id, { porAdmin: false });
+
+    // "Admin" segura a linha do torneio e, depois que B já leu a versão antiga, reduz o limite.
+    let travou!: () => void;
+    let liberar!: () => void;
+    const travada = new Promise<void>((r) => (travou = r));
+    const liberada = new Promise<void>((r) => (liberar = r));
+    const admin = prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM \`Torneio\` WHERE id = ${id} FOR UPDATE`;
+      travou();
+      await liberada;
+      await tx.torneio.update({
+        where: { id },
+        data: { limiteVagas: 1, versao: { increment: 1 } },
+      });
+    });
+    await travada;
+
+    const transacoes = vi.spyOn(prisma, '$transaction');
+    const inscricao = codigoDe(inscreverJogador(id, b.id, { porAdmin: false }));
+    await new Promise((r) => setTimeout(r, 300)); // B lê a versão antiga e espera no UPDATE
+    liberar();
+    await admin;
+
+    expect(await inscricao).toBe('VAGAS_ESGOTADAS');
+    expect(transacoes).toHaveBeenCalledTimes(2); // a 1ª tentativa falhou na versão
+    transacoes.mockRestore();
+    expect(await prisma.torneioJogador.count({ where: { torneioId: id } })).toBe(1);
+  });
+
+  it('o limite não pode ficar abaixo dos inscritos nem ser menor que 2', async () => {
+    const { id } = await novoTorneio();
+    for (const n of ['A', 'B', 'C']) {
+      await inscreverJogador(id, (await novoJogador(n)).id, { porAdmin: true });
+    }
+    expect(await codigoDe(atualizarTorneio(id, { limiteVagas: 2 }))).toBe(
+      'LIMITE_ABAIXO_DOS_INSCRITOS',
+    );
+    const v = await versao(id);
+    await atualizarTorneio(id, { limiteVagas: 3 });
+    expect(await prisma.torneio.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      limiteVagas: 3,
+      versao: v + 1,
+    });
+    await atualizarTorneio(id, { limiteVagas: null });
+    expect((await prisma.torneio.findUniqueOrThrow({ where: { id } })).limiteVagas).toBeNull();
+    expect(await codigoDe(novoTorneio({ limiteVagas: 1 }))).toBe('DADOS_INVALIDOS');
+    expect(await codigoDe(novoTorneio({ limiteVagas: 2.5 }))).toBe('DADOS_INVALIDOS');
   });
 });

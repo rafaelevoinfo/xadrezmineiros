@@ -35,6 +35,7 @@ export default async function EditarTorneio({ params }: PageProps<'/admin/tornei
             ritmo: t.ritmo,
             dataInicio: paraDataHoraLocal(t.dataInicio),
             inscricoesAbertas: t.inscricoesAbertas,
+            limiteVagas: t.limiteVagas,
             iniciado: t.status !== 'CRIADO',
           }}
         />

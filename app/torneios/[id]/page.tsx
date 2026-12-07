@@ -41,6 +41,7 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
   const sessao = await obterSessao();
   const inscrito = sessao?.jogador ? await minhaInscricao(t.id, sessao.jogador.id) : false;
   const naoIniciado = t.status === 'CRIADO';
+  const esgotado = t.limiteVagas !== null && t.qtdeInscritos >= t.limiteVagas;
   const status = STATUS[t.status];
   const inscritos = [...t.classificacao].sort(
     (a, b) => b.rating - a.rating || a.nome.localeCompare(b.nome, 'pt-BR'),
@@ -76,7 +77,20 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
           <Dado rotulo="Início">
             <time dateTime={t.dataInicio.toISOString()}>{formatarDataHora(t.dataInicio)}</time>
           </Dado>
-          <Dado rotulo="Inscritos">{t.qtdeInscritos}</Dado>
+          <Dado rotulo={t.limiteVagas === null ? 'Inscritos' : 'Vagas'}>
+            {t.limiteVagas === null ? (
+              t.qtdeInscritos
+            ) : (
+              <>
+                {t.qtdeInscritos} de {t.limiteVagas}
+                {esgotado && naoIniciado && (
+                  <span className="ml-2 text-xs font-semibold text-destructive uppercase">
+                    esgotadas
+                  </span>
+                )}
+              </>
+            )}
+          </Dado>
           {t.local && (
             <Dado rotulo="Local" className="col-span-2">
               <a
@@ -102,6 +116,7 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
             inscrito={inscrito}
             inscricoesAbertas={naoIniciado && t.inscricoesAbertas}
             naoIniciado={naoIniciado}
+            vagasEsgotadas={esgotado}
             infoInscricao={t.inscricao}
             regulamento={t.regulamento ? <Markdown texto={t.regulamento} /> : null}
           />

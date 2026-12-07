@@ -18,6 +18,8 @@ type Props = {
   inscricoesAbertas: boolean;
   /** Status `CRIADO`: ainda dá para cancelar. */
   naoIniciado: boolean;
+  /** Limite de vagas atingido (o servidor confere de novo ao inscrever). */
+  vagasEsgotadas: boolean;
   /** Texto livre do admin sobre como se inscrever (taxa, pagamento…). */
   infoInscricao: string | null;
   /** Regulamento já renderizado (Markdown) no servidor; com ele, a inscrição exige o aceite. */
@@ -30,6 +32,7 @@ export function Inscricao({
   inscrito,
   inscricoesAbertas,
   naoIniciado,
+  vagasEsgotadas,
   infoInscricao,
   regulamento,
 }: Props) {
@@ -107,6 +110,17 @@ export function Inscricao({
   }
 
   if (!inscricoesAbertas) return regulamentoRecolhido || null;
+
+  if (vagasEsgotadas) {
+    return (
+      <div className="grid gap-4">
+        <p className="w-fit rounded-sm bg-destructive/10 px-2 py-1 text-sm font-medium text-destructive">
+          Vagas esgotadas
+        </p>
+        {regulamentoRecolhido}
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-4">

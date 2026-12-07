@@ -55,6 +55,12 @@ describe('lerDadosTorneioDoForm', () => {
     });
   });
 
+  it('limite de vagas: vazio remove, número é lido, ausente não altera', () => {
+    expect(lerDadosTorneioDoForm(form({ limiteVagas: ' ' })).limiteVagas).toBeNull();
+    expect(lerDadosTorneioDoForm(form({ limiteVagas: '16' })).limiteVagas).toBe(16);
+    expect(lerDadosTorneioDoForm(form({})).limiteVagas).toBeUndefined();
+  });
+
   it('número ou data inválidos viram valores que o esquema rejeita', () => {
     const d = lerDadosTorneioDoForm(form({ qtdeRodadas: 'abc', dataInicio: 'xx' }));
     expect(Number.isNaN(d.qtdeRodadas)).toBe(true);

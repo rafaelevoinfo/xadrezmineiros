@@ -122,6 +122,8 @@ model Torneio {
   dataInicio        DateTime
   status            StatusTorneio    @default(CRIADO)
   inscricoesAbertas Boolean          @default(false)
+  limiteVagas       Int? // sem valor = sem limite
+  versao            Int              @default(0) // trava otimista: toda escrita no torneio incrementa
   rodadaAtual       Int              @default(0)
   estadoPareamento  Json?
   inscritos         TorneioJogador[]

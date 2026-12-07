@@ -12,6 +12,7 @@ export function lerDadosTorneioDoForm(form: FormData) {
   };
   const qtde = texto('qtdeRodadas')?.trim();
   const data = texto('dataInicio')?.trim();
+  const limite = texto('limiteVagas')?.trim();
   const opcional = (campo: string) => {
     const v = texto(campo);
     return v === undefined ? undefined : v.trim() || null;
@@ -27,5 +28,7 @@ export function lerDadosTorneioDoForm(form: FormData) {
     ritmo: texto('ritmo'),
     dataInicio: data ? lerDataHoraLocal(data) : undefined,
     inscricoesAbertas: texto('inscricoesAbertas') === 'on',
+    // Ausente (campo travado) não altera; vazio remove o limite.
+    limiteVagas: limite === undefined ? undefined : limite === '' ? null : Number(limite),
   };
 }

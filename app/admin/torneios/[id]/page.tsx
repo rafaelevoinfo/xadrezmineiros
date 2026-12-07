@@ -127,6 +127,7 @@ export default async function GerenciarTorneio({ params }: PageProps<'/admin/tor
                 ritmo: t.ritmo,
                 dataInicio: paraDataHoraLocal(t.dataInicio),
                 inscricoesAbertas: t.inscricoesAbertas,
+                limiteVagas: t.limiteVagas,
                 iniciado: !naoIniciado,
               }}
             />
@@ -175,7 +176,8 @@ export default async function GerenciarTorneio({ params }: PageProps<'/admin/tor
         </h1>
         <p className="mt-2 text-sm text-secundario">
           {TIPO[t.tipo]} · {t.ritmo} ·{' '}
-          {t.qtdeInscritos === 1 ? '1 jogador' : `${t.qtdeInscritos} jogadores`} ·{' '}
+          {t.qtdeInscritos === 1 ? '1 jogador' : `${t.qtdeInscritos} jogadores`}
+          {t.limiteVagas !== null && ` de ${t.limiteVagas} vagas`} ·{' '}
           <time dateTime={t.dataInicio.toISOString()}>{formatarDataHora(t.dataInicio)}</time>
           {naoIniciado && ` · inscrições ${t.inscricoesAbertas ? 'abertas' : 'fechadas'}`}
         </p>

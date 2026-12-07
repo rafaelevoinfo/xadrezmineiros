@@ -32,6 +32,7 @@ export type ValoresTorneio = {
   /** Valor do `datetime-local` em horário de São Paulo ("2026-12-06T20:00"). */
   dataInicio: string;
   inscricoesAbertas: boolean;
+  limiteVagas: number | null;
   iniciado: boolean;
 };
 
@@ -83,7 +84,8 @@ export function FormTorneio({ valores, destino }: Props) {
       <ErroFormulario mensagem={erro} />
       {travado && (
         <p className="rounded-md border border-borda bg-fundo px-3 py-2 text-sm text-secundario">
-          O torneio já começou: tipo, rodadas, ritmo e data não podem mais ser alterados.
+          O torneio já começou: tipo, rodadas, ritmo, data e limite de vagas não podem mais ser
+          alterados.
         </p>
       )}
       <Campo id="nome" rotulo="Nome">
@@ -164,6 +166,26 @@ export function FormTorneio({ valores, destino }: Props) {
             disabled={travado}
             aria-describedby="dataInicio-dica"
             className={CAMPO_INPUT}
+          />
+        </Campo>
+        <Campo
+          id="limiteVagas"
+          rotulo="Limite de vagas (opcional)"
+          dica="Deixe em branco para não limitar. Com o limite atingido, as inscrições param."
+          className="sm:col-span-2"
+        >
+          <Input
+            id="limiteVagas"
+            name="limiteVagas"
+            type="number"
+            inputMode="numeric"
+            min={2}
+            max={1000}
+            step={1}
+            defaultValue={valores?.limiteVagas ?? ''}
+            disabled={travado}
+            aria-describedby="limiteVagas-dica"
+            className={cn(CAMPO_INPUT, 'sm:max-w-48')}
           />
         </Campo>
         <Campo

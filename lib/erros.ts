@@ -36,6 +36,9 @@ export const mensagensErro: Record<string, string> = {
     'O torneio já está na última rodada: não há outra rodada a gerar nem como incluir jogador ' +
     'atrasado. Finalize o torneio quando ela terminar.',
   INSCRICOES_FECHADAS: 'As inscrições deste torneio estão fechadas.',
+  VAGAS_ESGOTADAS: 'As vagas deste torneio estão esgotadas.',
+  CONFLITO_INSCRICAO: 'Muitas inscrições ao mesmo tempo neste torneio. Tente de novo.',
+  LIMITE_ABAIXO_DOS_INSCRITOS: 'O limite de vagas não pode ser menor que o número de inscritos.',
   REGULAMENTO_NAO_ACEITO: 'Confirme que leu o regulamento para se inscrever.',
   INSCRICAO_NAO_ENCONTRADA: 'Inscrição não encontrada. Atualize a página.',
   INSCRICAO_CONFLITANTE:

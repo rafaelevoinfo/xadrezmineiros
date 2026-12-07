@@ -16,6 +16,8 @@ export interface DadosTorneio {
   ritmo: string;
   dataInicio: Date;
   inscricoesAbertas: boolean;
+  /** Sem valor (`null`/ausente) = sem limite. */
+  limiteVagas?: number | null;
 }
 
 export const esquemaTorneio = z
@@ -36,6 +38,12 @@ export const esquemaTorneio = z
     ritmo: z.string().trim().min(1, 'Informe o ritmo de jogo.'),
     dataInicio: z.date({ error: 'Informe a data de início.' }),
     inscricoesAbertas: z.boolean(),
+    limiteVagas: z
+      .number({ error: 'Limite de vagas inválido.' })
+      .int('O limite de vagas deve ser um número inteiro.')
+      .min(2, 'O limite de vagas deve ser de pelo menos 2.')
+      .max(1000, 'O limite de vagas é de no máximo 1000.')
+      .nullish(),
   })
   .superRefine((d, ctx) => {
     if (d.tipo === 'PONTOS_CORRIDOS' && ![1, 2].includes(d.qtdeRodadas)) {
@@ -93,6 +101,7 @@ export async function criarTorneio(d: DadosTorneio): Promise<{ id: string }> {
       descricao: v.descricao ?? null,
       inscricao: v.inscricao ?? null,
       regulamento: v.regulamento ?? null,
+      limiteVagas: v.limiteVagas ?? null,
     },
     select: { id: true },
   });
@@ -137,6 +146,7 @@ async function atualizarNaTransacao(tx: Tx, id: string, d: Partial<DadosTorneio>
     ritmo: atual.ritmo,
     dataInicio: atual.dataInicio,
     inscricoesAbertas: atual.inscricoesAbertas,
+    limiteVagas: atual.limiteVagas,
     ...Object.fromEntries(campos),
   });
   if (atual.status !== 'CRIADO') {
@@ -149,9 +159,20 @@ async function atualizarNaTransacao(tx: Tx, id: string, d: Partial<DadosTorneio>
         inscricao: mesclado.inscricao ?? null,
         regulamento: mesclado.regulamento ?? null,
         inscricoesAbertas: mesclado.inscricoesAbertas,
+        versao: { increment: 1 },
       },
     });
     return;
+  }
+  const limite = mesclado.limiteVagas ?? null;
+  if (limite !== null) {
+    const inscritos = await tx.torneioJogador.count({ where: { torneioId: id } });
+    if (limite < inscritos) {
+      throw new ErroDominio(
+        'LIMITE_ABAIXO_DOS_INSCRITOS',
+        `O torneio já tem ${inscritos} inscritos; o limite de vagas não pode ser menor que isso.`,
+      );
+    }
   }
   await tx.torneio.update({
     where: { id },
@@ -160,6 +181,8 @@ async function atualizarNaTransacao(tx: Tx, id: string, d: Partial<DadosTorneio>
       descricao: mesclado.descricao ?? null,
       inscricao: mesclado.inscricao ?? null,
       regulamento: mesclado.regulamento ?? null,
+      limiteVagas: limite,
+      versao: { increment: 1 },
     },
   });
 }
@@ -171,35 +194,97 @@ export async function excluirTorneio(id: string): Promise<void> {
   }, OPCOES_TX);
 }
 
+/** Tentativas de `inscreverJogador` quando outra escrita muda o torneio no meio (trava otimista). */
+export const TENTATIVAS_INSCRICAO = 10;
+
+/** Outra transação mudou a versão do torneio entre a leitura e a gravação. */
+class ConflitoVersao extends Error {}
+
+/**
+ * Inscreve com trava otimista: lê o torneio (com a `versao`), valida status, abertura, regulamento,
+ * perfil e vagas, e grava com `UPDATE … WHERE versao = <lida>`. Se outra escrita mudou o torneio
+ * no meio (outra inscrição, edição do limite, início), nenhuma linha é afetada e a tentativa recomeça
+ * numa transação nova, que relê tudo. O limite vale também para o admin (ele pode aumentá-lo).
+ */
 export async function inscreverJogador(
   torneioId: string,
   jogadorId: string,
   opcoes: { porAdmin: boolean; aceitouRegulamento?: boolean },
 ): Promise<void> {
-  await prisma.$transaction(async (tx) => {
-    const torneio = await bloquearTorneioCriado(tx, torneioId);
-    if (!opcoes.porAdmin && !torneio.inscricoesAbertas) {
-      throw new ErroDominio('INSCRICOES_FECHADAS', 'As inscrições deste torneio estão fechadas.');
-    }
-    if (!opcoes.porAdmin && torneio.regulamento?.trim() && !opcoes.aceitouRegulamento) {
-      throw new ErroDominio(
-        'REGULAMENTO_NAO_ACEITO',
-        'Confirme que leu o regulamento para se inscrever.',
+  for (let tentativa = 1; ; tentativa++) {
+    try {
+      await prisma.$transaction(
+        (tx) => tentarInscrever(tx, torneioId, jogadorId, opcoes),
+        OPCOES_TX,
       );
+      return;
+    } catch (e) {
+      if (!(e instanceof ConflitoVersao)) throw e;
+      if (tentativa >= TENTATIVAS_INSCRICAO) {
+        throw new ErroDominio(
+          'CONFLITO_INSCRICAO',
+          'Muitas inscrições ao mesmo tempo neste torneio. Tente de novo.',
+        );
+      }
+      // Espera curta e aleatória para os concorrentes não colidirem de novo.
+      await new Promise((r) => setTimeout(r, Math.random() * 20 * tentativa));
     }
-    const jogador = await tx.jogador.findUnique({ where: { id: jogadorId } });
-    if (!jogador) throw new ErroDominio('JOGADOR_NAO_ENCONTRADO', 'Jogador não encontrado.');
-    if (!opcoes.porAdmin && jogador.sexo === null) {
-      throw new ErroDominio('PERFIL_INCOMPLETO', 'Complete seu perfil antes de se inscrever.');
+  }
+}
+
+async function tentarInscrever(
+  tx: Tx,
+  torneioId: string,
+  jogadorId: string,
+  opcoes: { porAdmin: boolean; aceitouRegulamento?: boolean },
+): Promise<void> {
+  const torneio = await tx.torneio.findUnique({
+    where: { id: torneioId },
+    select: {
+      status: true,
+      inscricoesAbertas: true,
+      regulamento: true,
+      limiteVagas: true,
+      versao: true,
+    },
+  });
+  if (!torneio) throw new ErroDominio('TORNEIO_NAO_ENCONTRADO', 'Torneio não encontrado.');
+  if (torneio.status !== 'CRIADO') {
+    throw new ErroDominio('TORNEIO_INICIADO', 'O torneio já foi iniciado.');
+  }
+  if (!opcoes.porAdmin && !torneio.inscricoesAbertas) {
+    throw new ErroDominio('INSCRICOES_FECHADAS', 'As inscrições deste torneio estão fechadas.');
+  }
+  if (!opcoes.porAdmin && torneio.regulamento?.trim() && !opcoes.aceitouRegulamento) {
+    throw new ErroDominio(
+      'REGULAMENTO_NAO_ACEITO',
+      'Confirme que leu o regulamento para se inscrever.',
+    );
+  }
+  const jogador = await tx.jogador.findUnique({ where: { id: jogadorId } });
+  if (!jogador) throw new ErroDominio('JOGADOR_NAO_ENCONTRADO', 'Jogador não encontrado.');
+  if (!opcoes.porAdmin && jogador.sexo === null) {
+    throw new ErroDominio('PERFIL_INCOMPLETO', 'Complete seu perfil antes de se inscrever.');
+  }
+  const existente = await tx.torneioJogador.findUnique({
+    where: { torneioId_jogadorId: { torneioId, jogadorId } },
+  });
+  if (existente) throw new ErroDominio('JA_INSCRITO', 'Jogador já inscrito neste torneio.');
+  if (torneio.limiteVagas !== null) {
+    const inscritos = await tx.torneioJogador.count({ where: { torneioId } });
+    if (inscritos >= torneio.limiteVagas) {
+      throw new ErroDominio('VAGAS_ESGOTADAS', 'As vagas deste torneio estão esgotadas.');
     }
-    const existente = await tx.torneioJogador.findUnique({
-      where: { torneioId_jogadorId: { torneioId, jogadorId } },
-    });
-    if (existente) throw new ErroDominio('JA_INSCRITO', 'Jogador já inscrito neste torneio.');
-    await tx.torneioJogador.create({
-      data: { torneioId, jogadorId, ratingInscricao: jogador.rating ?? 0 },
-    });
-  }, OPCOES_TX);
+  }
+  // Trava otimista: só grava se ninguém mudou o torneio desde a leitura acima.
+  const { count } = await tx.torneio.updateMany({
+    where: { id: torneioId, versao: torneio.versao, status: 'CRIADO' },
+    data: { versao: { increment: 1 } },
+  });
+  if (count === 0) throw new ConflitoVersao();
+  await tx.torneioJogador.create({
+    data: { torneioId, jogadorId, ratingInscricao: jogador.rating ?? 0 },
+  });
 }
 
 export async function cancelarInscricao(torneioId: string, jogadorId: string): Promise<void> {
@@ -292,6 +377,7 @@ export async function iniciarTorneio(id: string): Promise<void> {
         status: 'EM_ANDAMENTO',
         rodadaAtual: 1,
         inscricoesAbertas: false,
+        versao: { increment: 1 },
       },
     });
     await atualizarClassificacao(tx, id, motor);
@@ -322,7 +408,7 @@ async function comMotor<T>(
     const r = await fn(tx, motor, torneio);
     await tx.torneio.update({
       where: { id: torneioId },
-      data: { estadoPareamento: motor.exportar() as object },
+      data: { estadoPareamento: motor.exportar() as object, versao: { increment: 1 } },
     });
     await atualizarClassificacao(tx, torneioId, motor);
     return r;
