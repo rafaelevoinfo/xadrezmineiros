@@ -13,7 +13,7 @@ Os nomes têm prefixo `xadrez-` para não colidir com serviços de outros stacks
 ## Estado atual
 
 Já publicado pela API do Dokploy (chave em `/root/.dokploy_token` no VPS): projeto **XadrezMineiros**,
-compose `ljJvUKcWr2V59GpVIcdc9` (appName `xadrezmineiros-cih30j`), branch `feat/reescrita-nextjs`, autodeploy
+compose `ljJvUKcWr2V59GpVIcdc9` (appName `xadrezmineiros-cih30j`), branch `master`, autodeploy
 ligado, domínio `xadrez.proximoturno.com.br` → `xadrez-app:3000`. Senhas do MySQL e `BETTER_AUTH_SECRET`
 foram geradas no VPS e ficam só na aba Environment.
 
@@ -22,7 +22,7 @@ foram geradas no VPS e ficam só na aba Environment.
 1. **Projects → Create Project**: `XadrezMineiros`.
 2. Dentro do projeto: **Create Service → Compose**, nome `XadrezMineiros`, tipo **Docker Compose**.
 3. Aba **General → Provider**:
-   - **GitHub** (o app do Dokploy já está instalado na conta): repositório `xadrezmineiros`, branch `feat/reescrita-nextjs`.
+   - **GitHub** (o app do Dokploy já está instalado na conta): repositório `xadrezmineiros`, branch `master`.
      Se o repositório não aparecer na lista, o app do GitHub não tem acesso a ele: use o provider **Git** com
      `https://github.com/rafaelevoinfo/xadrezmineiros.git` (o repositório é público).
    - **Compose Path**: `./docker-compose.prod.yml`.
