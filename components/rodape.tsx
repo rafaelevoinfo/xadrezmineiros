@@ -7,12 +7,20 @@ export function Rodape() {
         <p>
           <span className="font-titulo text-texto">XadrezMineiros</span> · torneios de xadrez
         </p>
-        <Link
-          href="/torneios"
-          className="rounded-sm hover:text-destaque focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destaque"
-        >
-          Todos os torneios
-        </Link>
+        <nav aria-label="Rodapé" className="flex gap-5">
+          <Link
+            href="/torneios"
+            className="rounded-sm hover:text-destaque focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destaque"
+          >
+            Todos os torneios
+          </Link>
+          <Link
+            href="/privacidade"
+            className="rounded-sm hover:text-destaque focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destaque"
+          >
+            Privacidade
+          </Link>
+        </nav>
       </div>
     </footer>
   );
