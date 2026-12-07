@@ -23,6 +23,7 @@ export type ValoresTorneio = {
   id: string;
   nome: string;
   descricao: string | null;
+  local: string | null;
   inscricao: string | null;
   regulamento: string | null;
   tipo: 'SUICO' | 'PONTOS_CORRIDOS';
@@ -162,6 +163,21 @@ export function FormTorneio({ valores, destino }: Props) {
             defaultValue={valores?.dataInicio ?? ''}
             disabled={travado}
             aria-describedby="dataInicio-dica"
+            className={CAMPO_INPUT}
+          />
+        </Campo>
+        <Campo
+          id="local"
+          rotulo="Local (opcional)"
+          dica="Nome do lugar e endereço. Ex.: Clube XV, Rua das Flores, 100 — Centro, BH."
+          className="sm:col-span-2"
+        >
+          <Input
+            id="local"
+            name="local"
+            maxLength={255}
+            defaultValue={valores?.local ?? ''}
+            aria-describedby="local-dica"
             className={CAMPO_INPUT}
           />
         </Campo>

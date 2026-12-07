@@ -17,6 +17,7 @@ async function main() {
       ritmo: '10+0',
       dataInicio: new Date('2030-01-01T13:00:00Z'),
       inscricoesAbertas: true,
+      local: 'Clube XV, Rua das Flores, 100 — Centro, Belo Horizonte',
       inscricao: 'Taxa de R$ 20 pelo Pix até a véspera.',
       regulamento:
         '# Regulamento\n\n- Celular **desligado** durante a partida.\n- Tolerância de 15 minutos.',

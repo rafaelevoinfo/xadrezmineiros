@@ -119,6 +119,7 @@ export default async function GerenciarTorneio({ params }: PageProps<'/admin/tor
                 id: t.id,
                 nome: t.nome,
                 descricao: t.descricao,
+                local: t.local,
                 inscricao: t.inscricao,
                 regulamento: t.regulamento,
                 tipo: t.tipo,

@@ -27,6 +27,7 @@ export default async function EditarTorneio({ params }: PageProps<'/admin/tornei
             id: t.id,
             nome: t.nome,
             descricao: t.descricao,
+            local: t.local,
             inscricao: t.inscricao,
             regulamento: t.regulamento,
             tipo: t.tipo,

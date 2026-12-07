@@ -31,6 +31,7 @@ async function novoTorneio(
   const { id } = await criarTorneio({
     nome,
     descricao: 'Desc',
+    local: 'Clube XV',
     inscricao: 'Pix na hora',
     regulamento: '# Regras',
     tipo,
@@ -62,7 +63,11 @@ describe('consultas de torneio', () => {
     await inscreverJogador(id, outro.id, { porAdmin: true });
     await inscreverJogador(id, terceiro.id, { porAdmin: true });
     for (const t of [await obterTorneioPublico(id), await obterTorneioAdmin(id)]) {
-      expect(t).toMatchObject({ inscricao: 'Pix na hora', regulamento: '# Regras' });
+      expect(t).toMatchObject({
+        local: 'Clube XV',
+        inscricao: 'Pix na hora',
+        regulamento: '# Regras',
+      });
       const json = JSON.stringify(t);
       expect(json).toContain('Ana');
       for (const proibido of [

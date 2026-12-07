@@ -99,6 +99,10 @@ test('usuário cria conta e se inscreve', async ({ page }) => {
   // Sem login, "Inscrever-me" leva ao login, que guarda a volta para a seção de inscrição.
   await page.goto(`/torneios/${ID_TORNEIO_ABERTO}`);
   await expect(page.getByRole('link', { name: 'Gerenciar torneio' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Clube XV, Rua das Flores/ })).toHaveAttribute(
+    'href',
+    /google\.com\/maps\/search.*Clube%20XV/,
+  );
   await page.getByRole('link', { name: 'Inscrever-me' }).click();
   await page.waitForURL('**/entrar?**');
   expect(new URL(page.url()).searchParams.get('voltar')).toBe(

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Settings } from 'lucide-react';
+import { MapPin, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
@@ -77,6 +77,20 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
             <time dateTime={t.dataInicio.toISOString()}>{formatarDataHora(t.dataInicio)}</time>
           </Dado>
           <Dado rotulo="Inscritos">{t.qtdeInscritos}</Dado>
+          {t.local && (
+            <Dado rotulo="Local" className="col-span-2">
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(t.local)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Abrir no mapa"
+                className="inline-flex items-start gap-1 break-words hover:text-destaque hover:underline"
+              >
+                <MapPin className="mt-0.5 size-4 shrink-0 text-destaque" aria-hidden />
+                {t.local}
+              </a>
+            </Dado>
+          )}
         </dl>
         {t.descricao && (
           <p className="mt-4 max-w-3xl whitespace-pre-line text-secundario">{t.descricao}</p>
@@ -159,9 +173,17 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
   );
 }
 
-function Dado({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
+function Dado({
+  rotulo,
+  className,
+  children,
+}: {
+  rotulo: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div>
+    <div className={className}>
       <dt className="text-xs tracking-wide text-secundario uppercase">{rotulo}</dt>
       <dd className="font-medium text-texto">{children}</dd>
     </div>

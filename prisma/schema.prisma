@@ -113,6 +113,7 @@ model Torneio {
   id                String           @id @default(cuid())
   nome              String
   descricao         String?          @db.Text
+  local             String?          @db.VarChar(255) // endereço ou nome do local do evento
   inscricao         String?          @db.Text // como se inscrever (taxa, pagamento etc.)
   regulamento       String?          @db.MediumText // Markdown; com ele, a inscrição exige o aceite
   tipo              TipoTorneio

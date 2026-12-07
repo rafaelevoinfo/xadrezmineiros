@@ -40,6 +40,7 @@ export interface PartidaPublica {
 
 export interface TorneioPublico extends TorneioResumo {
   descricao: string | null;
+  local: string | null;
   inscricao: string | null;
   /** Markdown. */
   regulamento: string | null;
@@ -152,6 +153,7 @@ async function carregarTorneio(id: string) {
     select: {
       ...SELECT_RESUMO,
       descricao: true,
+      local: true,
       inscricao: true,
       regulamento: true,
       inscricoesAbertas: true,
@@ -198,6 +200,7 @@ function montar(t: NonNullable<Awaited<ReturnType<typeof carregarTorneio>>>): To
   return {
     ...paraResumo(t),
     descricao: t.descricao,
+    local: t.local,
     inscricao: t.inscricao,
     regulamento: t.regulamento,
     inscricoesAbertas: t.inscricoesAbertas,
