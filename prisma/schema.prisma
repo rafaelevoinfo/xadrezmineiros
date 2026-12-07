@@ -101,6 +101,7 @@ model Jogador {
   rating         Int?
   dataNascimento DateTime?        @db.Date
   cpf            String?          @unique @db.VarChar(11)
+  telefone       String?          @db.VarChar(11) // só dígitos: DDD + número
   usuarioId      String?          @unique
   usuario        User?            @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
   inscricoes     TorneioJogador[]

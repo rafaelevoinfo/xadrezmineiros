@@ -6,7 +6,7 @@ export function Rodape() {
     <footer className="mt-auto border-t border-borda bg-superficie">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 text-sm text-secundario sm:flex-row">
         <p>
-          <span className="font-titulo text-texto">XadrezMineiros</span> · torneios de xadrez
+          <span className="font-titulo text-texto">XadrezMineiros</span> · grupo de xadrez
         </p>
         <nav aria-label="Rodapé" className="flex gap-5">
           <Link
