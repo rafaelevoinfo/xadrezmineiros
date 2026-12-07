@@ -22,8 +22,6 @@ const ELEVACAO = THREE.MathUtils.degToRad(40);
 
 type Props = {
   ativo: boolean;
-  /** Congela no instante 0 com a câmera no ângulo inicial (para gerar a imagem parada). */
-  congelado?: boolean;
   aoCarregar: () => void;
   aoFalhar: () => void;
 };
@@ -45,7 +43,7 @@ function prepararCena(cena: THREE.Object3D): {
 
 const mira = new THREE.Vector3();
 
-function Partida({ ativo, congelado, aoCarregar }: Omit<Props, 'aoFalhar'>) {
+function Partida({ ativo, aoCarregar }: Omit<Props, 'aoFalhar'>) {
   const { scene } = useGLTF(URL_MODELO, false, true);
   const camera = useThree((s) => s.camera);
   const { pecas, tabuleiro, passo } = useMemo(() => prepararCena(scene), [scene]);
@@ -72,7 +70,7 @@ function Partida({ ativo, congelado, aoCarregar }: Omit<Props, 'aoFalhar'>) {
   useEffect(() => () => pecas.forEach((p) => posicionar(p, 0, 0, 0, true)), [pecas]);
 
   useFrame((_, delta) => {
-    if (ativo && !congelado) tempo.current += Math.min(delta, 0.1);
+    if (ativo) tempo.current += Math.min(delta, 0.1);
     const { lance, progresso, pausado } = estadoNoTempo(tempo.current);
     const antes: Posicao = posicoes[lance];
     const emJogo = !pausado ? LANCES[lance] : undefined;
@@ -105,8 +103,7 @@ function Partida({ ativo, congelado, aoCarregar }: Omit<Props, 'aoFalhar'>) {
       posicionar(peca, x - inicial.x, y, z - inicial.z, visivel);
     }
 
-    const angulo =
-      geometria.anguloBrancas + 0.5 + (congelado ? 0 : tempo.current * VELOCIDADE_ORBITA);
+    const angulo = geometria.anguloBrancas + 0.5 + tempo.current * VELOCIDADE_ORBITA;
     camera.position.set(
       geometria.centro.x + Math.sin(angulo) * Math.cos(ELEVACAO) * geometria.raio,
       geometria.centro.y + Math.sin(ELEVACAO) * geometria.raio,
@@ -145,20 +142,20 @@ class LimiteDeErro extends Component<
   }
 }
 
-export default function CenaTabuleiro({ ativo, congelado, aoCarregar, aoFalhar }: Props) {
+export default function CenaTabuleiro({ ativo, aoCarregar, aoFalhar }: Props) {
   return (
     <LimiteDeErro aoFalhar={aoFalhar}>
       <Canvas
-        frameloop={ativo || congelado ? 'always' : 'never'}
+        frameloop={ativo ? 'always' : 'never'}
         dpr={[1, 1.75]}
         camera={{ fov: 30, near: 0.01, far: 100 }}
-        gl={{ antialias: true, alpha: true, preserveDrawingBuffer: congelado }}
+        gl={{ antialias: true, alpha: true }}
         aria-hidden
       >
         <ambientLight intensity={0.25} />
         <directionalLight position={[2, 4, 1.5]} intensity={1.6} color="#ffe2b8" />
         <Suspense fallback={null}>
-          <Partida ativo={ativo} congelado={congelado} aoCarregar={aoCarregar} />
+          <Partida ativo={ativo} aoCarregar={aoCarregar} />
           <Environment resolution={128}>
             <Lightformer
               form="rect"

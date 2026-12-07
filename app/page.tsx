@@ -1,8 +1,18 @@
+import Link from 'next/link';
+import { connection } from 'next/server';
+import { CartaoTorneio } from '@/components/cartao-torneio';
 import { TabuleiroAnimado } from '@/components/inicio/tabuleiro-animado';
 import { Logo } from '@/components/logo';
 import { RedesSociais } from '@/components/redes-sociais';
+import { listarTorneios, type TorneioResumo } from '@/lib/torneio/consultas';
 
-export default function Inicio() {
+const LIMITE_POR_SECAO = 6;
+
+export default async function Inicio() {
+  // Página dinâmica: o `next build` não consulta o banco.
+  await connection();
+  const proximos = (await listarTorneios({})).filter((t) => t.status === 'CRIADO');
+
   return (
     <div className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:pt-12">
       <section className="grid items-center gap-10 lg:grid-cols-2">
@@ -27,6 +37,54 @@ export default function Inicio() {
         </div>
         <TabuleiroAnimado />
       </section>
+
+      <SecaoTorneios
+        id="proximos"
+        titulo="Próximos torneios"
+        torneios={proximos}
+        vazio="Nenhum torneio agendado por enquanto."
+      />
     </div>
+  );
+}
+
+function SecaoTorneios({
+  id,
+  titulo,
+  torneios,
+  vazio,
+}: {
+  id: string;
+  titulo: string;
+  torneios: TorneioResumo[];
+  vazio: string;
+}) {
+  return (
+    <section aria-labelledby={id} className="mt-10">
+      <div className="mb-4 flex items-end justify-between gap-4 border-b border-borda pb-2">
+        <h2 id={id} className="font-titulo text-2xl text-texto">
+          {titulo}
+        </h2>
+        <Link
+          href="/torneios"
+          className="shrink-0 rounded-sm text-sm font-medium text-destaque hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destaque"
+        >
+          Ver todos
+        </Link>
+      </div>
+      {torneios.length === 0 ? (
+        <p className="rounded-md border border-dashed border-borda bg-superficie px-4 py-6 text-center text-secundario">
+          {vazio}
+        </p>
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {torneios.slice(0, LIMITE_POR_SECAO).map((t) => (
+            <li key={t.id}>
+              <CartaoTorneio torneio={t} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

@@ -24,12 +24,6 @@ function modoDoNavegador(): Modo {
 export function TabuleiroAnimado() {
   // No servidor e na hidratação: 'inicial' (só a imagem parada); no cliente, o modo real.
   const modo = useSyncExternalStore(semInscricao, modoDoNavegador, () => 'inicial' as Modo);
-  // `?poster=1`: posição inicial congelada, usada por scripts/gerar-poster.mjs.
-  const congelado = useSyncExternalStore(
-    semInscricao,
-    () => new URLSearchParams(window.location.search).has('poster'),
-    () => false,
-  );
   const [carga, setCarga] = useState<'carregando' | 'pronto' | 'falhou'>('carregando');
   const [visivel, setVisivel] = useState(true);
   const caixa = useRef<HTMLDivElement>(null);
@@ -53,18 +47,21 @@ export function TabuleiroAnimado() {
   }, []);
 
   const usaCena = estado === 'carregando' || estado === 'pronto';
+  // A foto fica à vista até a cena 3D estar pronta.
+  const animando = estado === 'pronto';
 
   return (
     <figure className="mx-auto w-full max-w-[560px]">
       <div ref={caixa} data-estado={estado} className="relative aspect-square w-full">
         <Image
-          src="/modelos/xadrez-poster.webp"
+          src="/modelos/xadrez-foto.webp"
           alt=""
+          // Foto com fundo branco: "multiply" a funde com o creme da página.
           fill
           sizes="(max-width: 1024px) 90vw, 560px"
           priority
           className={cn(
-            'object-contain transition-opacity duration-300',
+            'object-contain mix-blend-multiply transition-opacity duration-300',
             estado === 'pronto' && 'opacity-0',
           )}
         />
@@ -77,24 +74,43 @@ export function TabuleiroAnimado() {
           >
             <CenaTabuleiro
               ativo={visivel}
-              congelado={congelado}
               aoCarregar={() => setCarga('pronto')}
               aoFalhar={() => setCarga('falhou')}
             />
           </div>
         )}
-        <p className="sr-only">Animação: a Partida da Ópera, Morphy, Paris, 1858.</p>
+        <p className="sr-only">
+          {animando
+            ? 'Animação: a Partida da Ópera, Morphy, Paris, 1858.'
+            : 'Foto: jogo de xadrez de madeira na posição inicial.'}
+        </p>
       </div>
       <figcaption className="mt-2 text-center text-xs text-secundario">
-        Modelo 3D:{' '}
-        <a
-          href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/ABeautifulGame"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline-offset-2 hover:underline"
-        >
-          A Beautiful Game — MaterialX Project / Ed Mackey, CC BY 4.0
-        </a>
+        {animando ? (
+          <>
+            Modelo 3D:{' '}
+            <a
+              href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/ABeautifulGame"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline-offset-2 hover:underline"
+            >
+              A Beautiful Game — MaterialX Project / Ed Mackey, CC BY 4.0
+            </a>
+          </>
+        ) : (
+          <>
+            Foto:{' '}
+            <a
+              href="https://commons.wikimedia.org/wiki/File:Chess_game_Staunton_No._6_perfil_view_2.jpg"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline-offset-2 hover:underline"
+            >
+              Wilfredo Rodríguez, Wikimedia Commons (CC0)
+            </a>
+          </>
+        )}
       </figcaption>
     </figure>
   );
