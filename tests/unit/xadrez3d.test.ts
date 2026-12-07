@@ -1,31 +1,47 @@
 import { describe, expect, it } from 'vitest';
 import { mapearCasas } from '@/lib/xadrez3d/casas';
-import { LANCES, posicaoNoLance, type Casa, type IdPeca } from '@/lib/xadrez3d/partida';
+import {
+  LANCES,
+  POSICAO_INICIAL,
+  posicaoNoLance,
+  type Casa,
+  type IdPeca,
+} from '@/lib/xadrez3d/partida';
 import { estadoNoTempo } from '@/lib/xadrez3d/tempo';
 
 const COLUNAS = 'abcdefgh';
 const FUNDO = ['Castle', 'Knight', 'Bishop', 'Queen', 'King', 'Bishop', 'Knight', 'Castle'];
 
-/** Posição inicial padrão com os IDs do modelo "A Beautiful Game". */
+/**
+ * Posição inicial com os IDs do modelo "A Beautiful Game": as brancas são numeradas da ala da dama
+ * (Castle_W1 em a1, Pawn_W1 em a2) e as pretas da ala do rei (Castle_B1 em h8, Pawn_B1 em h7).
+ */
 function posicaoPadrao(): Partial<Record<Casa, IdPeca>> {
   const p: Partial<Record<Casa, IdPeca>> = {};
-  const contagem: Record<string, number> = {};
-  for (const [cor, fileiraFundo, fileiraPeoes] of [
-    ['W', 1, 2],
-    ['B', 8, 7],
+  for (const [cor, fundo, peoes, inverter] of [
+    ['W', 1, 2, false],
+    ['B', 8, 7, true],
   ] as const) {
-    FUNDO.forEach((tipo, i) => {
+    const contagem: Record<string, number> = {};
+    for (let i = 0; i < 8; i++) {
+      const coluna = inverter ? 7 - i : i;
+      const tipo = FUNDO[coluna];
       const unico = tipo === 'King' || tipo === 'Queen';
-      const chave = `${tipo}_${cor}`;
-      contagem[chave] = (contagem[chave] ?? 0) + 1;
-      p[`${COLUNAS[i]}${fileiraFundo}` as Casa] = unico ? chave : `${chave}${contagem[chave]}`;
-    });
-    for (let i = 0; i < 8; i++) p[`${COLUNAS[i]}${fileiraPeoes}` as Casa] = `Pawn_${cor}${i + 1}`;
+      contagem[tipo] = (contagem[tipo] ?? 0) + 1;
+      p[`${COLUNAS[coluna]}${fundo}` as Casa] = unico
+        ? `${tipo}_${cor}`
+        : `${tipo}_${cor}${contagem[tipo]}`;
+      p[`${COLUNAS[coluna]}${peoes}` as Casa] = `Pawn_${cor}${i + 1}`;
+    }
   }
   return p;
 }
 
 describe('Partida da Ópera', () => {
+  it('POSICAO_INICIAL segue a numeração do modelo', () => {
+    expect(POSICAO_INICIAL).toEqual(posicaoPadrao());
+  });
+
   it('tem 33 meios-lances', () => {
     expect(LANCES).toHaveLength(33);
   });
@@ -40,10 +56,10 @@ describe('Partida da Ópera', () => {
       e4: 'Pawn_W5',
       e8: 'King_B',
       e6: 'Queen_B',
-      b8: 'Knight_B2',
-      f8: 'Bishop_B2',
-      h8: 'Castle_B2',
-      e5: 'Pawn_B4',
+      b8: 'Knight_B1',
+      f8: 'Bishop_B1',
+      h8: 'Castle_B1',
+      e5: 'Pawn_B5',
     });
   });
 

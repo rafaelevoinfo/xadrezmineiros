@@ -16,6 +16,23 @@ export type Movimento = { de: Casa; para: Casa };
 /** Um meio-lance: o roque tem dois movimentos; `captura` é a casa da peça capturada. */
 export type Lance = { movimentos: Movimento[]; captura?: Casa };
 
+/**
+ * Posição inicial com os nomes do modelo "A Beautiful Game". O modelo vem montado numa posição de
+ * meio de jogo, então a casa de partida de cada peça é fixada aqui. Brancas numeradas da ala da
+ * dama (Castle_W1 em a1); pretas da ala do rei (Castle_B1 em h8, Pawn_B1 em h7).
+ */
+// prettier-ignore
+export const POSICAO_INICIAL: Posicao = {
+  a1: 'Castle_W1', b1: 'Knight_W1', c1: 'Bishop_W1', d1: 'Queen_W',
+  e1: 'King_W', f1: 'Bishop_W2', g1: 'Knight_W2', h1: 'Castle_W2',
+  a2: 'Pawn_W1', b2: 'Pawn_W2', c2: 'Pawn_W3', d2: 'Pawn_W4',
+  e2: 'Pawn_W5', f2: 'Pawn_W6', g2: 'Pawn_W7', h2: 'Pawn_W8',
+  h8: 'Castle_B1', g8: 'Knight_B1', f8: 'Bishop_B1', e8: 'King_B',
+  d8: 'Queen_B', c8: 'Bishop_B2', b8: 'Knight_B2', a8: 'Castle_B2',
+  h7: 'Pawn_B1', g7: 'Pawn_B2', f7: 'Pawn_B3', e7: 'Pawn_B4',
+  d7: 'Pawn_B5', c7: 'Pawn_B6', b7: 'Pawn_B7', a7: 'Pawn_B8',
+};
+
 function lance(de: Casa, para: Casa, captura = false): Lance {
   return { movimentos: [{ de, para }], ...(captura ? { captura: para } : {}) };
 }
