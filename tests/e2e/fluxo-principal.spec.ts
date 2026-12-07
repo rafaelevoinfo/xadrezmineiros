@@ -105,7 +105,14 @@ test('usuário cria conta e se inscreve', async ({ page }) => {
   await page.getByRole('button', { name: 'Criar conta' }).click();
 
   await page.waitForURL(`**/torneios/${ID_TORNEIO_ABERTO}`);
-  await page.getByRole('button', { name: 'Inscrever-me' }).click();
+  await expect(page.getByText('Taxa de R$ 20 pelo Pix até a véspera.')).toBeVisible();
+  // O regulamento vem formatado (Markdown → título, lista e negrito).
+  await expect(page.getByRole('heading', { name: 'Regulamento', level: 1 })).toBeVisible();
+  await expect(page.locator('strong', { hasText: 'desligado' })).toBeVisible();
+  const inscrever = page.getByRole('button', { name: 'Inscrever-me' });
+  await expect(inscrever).toBeDisabled();
+  await page.getByRole('checkbox', { name: 'Eu li o regulamento' }).click();
+  await inscrever.click();
   await expect(page.getByText('Você está inscrito')).toBeVisible();
 
   await page.getByRole('tab', { name: /Inscritos/ }).click();
