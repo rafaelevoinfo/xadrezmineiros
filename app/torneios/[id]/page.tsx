@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Settings } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
@@ -55,6 +56,16 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
               {textoRodada(t)}
             </Badge>
           )}
+          {sessao?.usuario.papel === 'ADMIN' && (
+            <Link
+              href={`/admin/torneios/${t.id}`}
+              aria-label="Gerenciar torneio"
+              title="Gerenciar torneio"
+              className="ml-auto rounded-md p-2 text-secundario transition-colors hover:bg-borda/50 hover:text-destaque"
+            >
+              <Settings className="size-5" aria-hidden />
+            </Link>
+          )}
         </div>
         <h1 className="mt-3 font-titulo text-3xl leading-tight break-words text-texto sm:text-4xl">
           {t.nome}
@@ -70,15 +81,7 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
         {t.descricao && (
           <p className="mt-4 max-w-3xl whitespace-pre-line text-secundario">{t.descricao}</p>
         )}
-        {sessao?.usuario.papel === 'ADMIN' && (
-          <Link
-            href={`/admin/torneios/${t.id}`}
-            className="mt-4 inline-block text-sm font-medium text-destaque hover:underline"
-          >
-            Gerenciar torneio →
-          </Link>
-        )}
-        <div className="mt-5 empty:hidden">
+        <div id="inscricao" className="mt-5 scroll-mt-20 empty:hidden">
           <Inscricao
             torneioId={t.id}
             logado={sessao !== null}

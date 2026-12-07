@@ -37,7 +37,8 @@ export function Inscricao({
   const [pendente, iniciar] = useTransition();
   const [leuRegulamento, setLeuRegulamento] = useState(false);
   const idAceite = useId();
-  const caminho = `/torneios/${torneioId}`;
+  // Depois do login, volta direto para a seção de inscrição.
+  const paginaLogin = `/entrar?voltar=${encodeURIComponent(`/torneios/${torneioId}#inscricao`)}`;
   const exigeAceite = regulamento !== null;
 
   function executar(acao: 'inscrever' | 'cancelar') {
@@ -54,7 +55,9 @@ export function Inscricao({
         }
         if (r.codigo === 'PERFIL_INCOMPLETO') {
           toast.info(r.erro);
-          router.push(`/perfil/completar?voltar=${encodeURIComponent(caminho)}`);
+          router.push(
+            `/perfil/completar?voltar=${encodeURIComponent(`/torneios/${torneioId}#inscricao`)}`,
+          );
           return;
         }
         toast.error(r.erro);
@@ -141,15 +144,9 @@ export function Inscricao({
           {pendente ? 'Inscrevendo…' : 'Inscrever-me'}
         </Button>
       ) : (
-        <p className="text-sm text-secundario">
-          <Link
-            href={`/entrar?voltar=${encodeURIComponent(caminho)}`}
-            className="font-medium text-destaque hover:underline"
-          >
-            Entre
-          </Link>{' '}
-          para se inscrever.
-        </p>
+        <Button asChild size="lg" className="w-fit px-4">
+          <Link href={paginaLogin}>Inscrever-me</Link>
+        </Button>
       )}
     </div>
   );

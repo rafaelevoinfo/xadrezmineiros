@@ -96,7 +96,16 @@ test('admin conduz um suíço de 2 rodadas até o campeão', async ({ page, brow
 });
 
 test('usuário cria conta e se inscreve', async ({ page }) => {
-  await page.goto(`/criar-conta?voltar=${encodeURIComponent(`/torneios/${ID_TORNEIO_ABERTO}`)}`);
+  // Sem login, "Inscrever-me" leva ao login, que guarda a volta para a seção de inscrição.
+  await page.goto(`/torneios/${ID_TORNEIO_ABERTO}`);
+  await expect(page.getByRole('link', { name: 'Gerenciar torneio' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Inscrever-me' }).click();
+  await page.waitForURL('**/entrar?**');
+  expect(new URL(page.url()).searchParams.get('voltar')).toBe(
+    `/torneios/${ID_TORNEIO_ABERTO}#inscricao`,
+  );
+  await page.getByRole('link', { name: 'Criar conta' }).click();
+  await page.waitForURL('**/criar-conta?**');
   await page.getByLabel('Nome').fill('Maria E2E');
   await page.getByLabel('Sexo').click();
   await page.getByRole('option', { name: 'Feminino' }).click();
@@ -104,7 +113,8 @@ test('usuário cria conta e se inscreve', async ({ page }) => {
   await page.getByLabel('Senha').fill(SENHA);
   await page.getByRole('button', { name: 'Criar conta' }).click();
 
-  await page.waitForURL(`**/torneios/${ID_TORNEIO_ABERTO}`);
+  await page.waitForURL(`**/torneios/${ID_TORNEIO_ABERTO}#inscricao`);
+  await expect(page.getByRole('link', { name: 'Gerenciar torneio' })).toHaveCount(0);
   await expect(page.getByText('Taxa de R$ 20 pelo Pix até a véspera.')).toBeVisible();
   // O regulamento vem formatado (Markdown → título, lista e negrito).
   await expect(page.getByRole('heading', { name: 'Regulamento', level: 1 })).toBeVisible();
@@ -117,6 +127,13 @@ test('usuário cria conta e se inscreve', async ({ page }) => {
 
   await page.getByRole('tab', { name: /Inscritos/ }).click();
   await expect(page.getByRole('listitem').filter({ hasText: 'Maria E2E' })).toBeVisible();
+});
+
+test('admin vê a engrenagem para gerenciar o torneio', async ({ page }) => {
+  await entrar(page, ADMIN2);
+  await page.goto(`/torneios/${ID_TORNEIO_ABERTO}`);
+  await page.getByRole('link', { name: 'Gerenciar torneio' }).click();
+  await page.waitForURL(`**/admin/torneios/${ID_TORNEIO_ABERTO}`);
 });
 
 test('admin rebaixa a si mesmo quando há outro admin', async ({ page }) => {
