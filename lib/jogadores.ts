@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { Prisma, type Jogador } from '@/generated/prisma/client';
 import { prisma } from '@/lib/db';
 import { cpfValido, normalizarCpf } from '@/lib/cpf';
+import { normalizarTelefone, telefoneValido } from '@/lib/telefone';
 import { ErroDominio } from '@/lib/erros';
 
 export interface DadosJogador {
@@ -11,6 +12,7 @@ export interface DadosJogador {
   rating?: number | null;
   dataNascimento?: Date | null;
   cpf?: string | null;
+  telefone?: string | null;
 }
 
 export const AVISO_CADASTRO_EXISTENTE =
@@ -70,6 +72,14 @@ const campos = {
   cpf: z.preprocess(
     vazioParaNulo,
     z.string().refine(cpfValido, 'CPF inválido.').transform(normalizarCpf).nullish(),
+  ),
+  telefone: z.preprocess(
+    vazioParaNulo,
+    z
+      .string()
+      .refine(telefoneValido, 'Telefone inválido: informe o DDD e o número.')
+      .transform(normalizarTelefone)
+      .nullish(),
   ),
 };
 
@@ -137,6 +147,7 @@ export async function criarJogador(d: DadosJogador): Promise<{ id: string }> {
         rating: v.rating ?? null,
         dataNascimento: v.dataNascimento ?? null,
         cpf: v.cpf ?? null,
+        telefone: v.telefone ?? null,
       },
       select: { id: true },
     });
@@ -163,6 +174,7 @@ export async function atualizarJogador(id: string, d: Partial<DadosJogador>): Pr
         rating: v.rating,
         dataNascimento: v.dataNascimento,
         cpf: v.cpf,
+        telefone: v.telefone,
       },
     });
   } catch (e) {
@@ -253,6 +265,7 @@ export async function completarCadastroConta(
           cpf,
           rating: v.rating,
           dataNascimento: v.dataNascimento,
+          telefone: v.telefone,
         },
       }),
       prisma.user.update({ where: { id: usuarioId }, data: { name: v.nome } }),

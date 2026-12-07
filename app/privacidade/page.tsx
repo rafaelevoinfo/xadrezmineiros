@@ -50,6 +50,10 @@ export default function Privacidade() {
             identificar o jogador sem confusão entre homônimos.
           </li>
           <li>
+            <strong>Telefone (opcional):</strong> se você informar, a organização pode usá-lo para
+            falar com você sobre os torneios. Não o usamos para propaganda nem o repassamos.
+          </li>
+          <li>
             <strong>Participação em torneios:</strong> inscrições, partidas, resultados, pontos e
             colocação.
           </li>
@@ -79,8 +83,10 @@ export default function Privacidade() {
           Nas páginas dos torneios aparecem o <strong>nome</strong>, o <strong>rating</strong>, as
           partidas, os resultados e a classificação de cada jogador inscrito, pois isso é a própria
           natureza de um torneio.{' '}
-          <strong>E-mail, CPF, data de nascimento e sexo nunca são exibidos publicamente</strong>:
-          só a organização (administradores do site) os vê.
+          <strong>
+            E-mail, telefone, CPF, data de nascimento e sexo nunca são exibidos publicamente
+          </strong>
+          : só a organização (administradores do site) os vê.
         </p>
       </Secao>
 
@@ -137,7 +143,7 @@ export default function Privacidade() {
           Pela LGPD, você pode a qualquer momento: confirmar se tratamos seus dados, acessá-los,
           corrigi-los, pedir a anonimização ou exclusão, pedir a portabilidade, saber com quem foram
           compartilhados e revogar o consentimento. Você mesmo pode corrigir nome, sexo, data de
-          nascimento e rating em{' '}
+          nascimento, rating e telefone em{' '}
           <Link href="/perfil" className="font-medium text-destaque hover:underline">
             Meu perfil
           </Link>

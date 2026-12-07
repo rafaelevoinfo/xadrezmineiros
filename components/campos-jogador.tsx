@@ -54,7 +54,7 @@ export function ErroFormulario({ mensagem }: { mensagem: string | null }) {
 }
 
 /**
- * Campos do jogador (nome, sexo, rating, nascimento, CPF). `children` entra entre o sexo e o
+ * Campos do jogador (nome, sexo, rating, nascimento, CPF, telefone). `children` entra entre o sexo e o
  * rating (o cadastro põe e-mail e senha ali).
  */
 export function CamposJogador({
@@ -126,6 +126,20 @@ export function CamposJogador({
           placeholder="000.000.000-00"
           aria-describedby="cpf-dica"
           defaultValue={valores?.cpf ?? ''}
+          className={CAMPO_INPUT}
+        />
+      </Campo>
+      <Campo id="telefone" rotulo="Telefone (opcional)" dica="Com DDD.">
+        <Input
+          id="telefone"
+          name="telefone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel-national"
+          maxLength={20}
+          placeholder="(64) 99999-9999"
+          aria-describedby="telefone-dica"
+          defaultValue={valores?.telefone ?? ''}
           className={CAMPO_INPUT}
         />
       </Campo>

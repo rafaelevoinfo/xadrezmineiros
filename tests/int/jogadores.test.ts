@@ -71,9 +71,7 @@ describe('criarJogador', () => {
 
   it('corrida: duplicidade que passa pela checagem é mapeada do P2002', async () => {
     const resultados = await Promise.all(
-      [1, 2, 3].map((i) =>
-        codigoDoErro(criarJogador({ nome: `J${i}`, sexo: 'M', cpf: CPF_B })),
-      ),
+      [1, 2, 3].map((i) => codigoDoErro(criarJogador({ nome: `J${i}`, sexo: 'M', cpf: CPF_B }))),
     );
     expect(resultados.filter((c) => c === 'CPF_EM_USO')).toHaveLength(2);
     expect(await prisma.jogador.count()).toBe(1);
@@ -109,7 +107,9 @@ describe('atualizarJogador', () => {
   it('atualizar o próprio CPF não conflita; jogador inexistente lança erro', async () => {
     const a = await criarJogador({ nome: 'Ana', sexo: 'F', cpf: CPF_A });
     await atualizarJogador(a.id, { cpf: CPF_A, nome: 'Ana Maria' });
-    expect((await prisma.jogador.findUniqueOrThrow({ where: { id: a.id } })).nome).toBe('Ana Maria');
+    expect((await prisma.jogador.findUniqueOrThrow({ where: { id: a.id } })).nome).toBe(
+      'Ana Maria',
+    );
     expect(await codigoDoErro(atualizarJogador('nao-existe', { nome: 'X' }))).toBe(
       'JOGADOR_NAO_ENCONTRADO',
     );
@@ -180,6 +180,7 @@ describe('completarCadastroConta', () => {
       sexo: 'F',
       cpf: CPF_A,
       rating: 900,
+      telefone: '(64) 99911-7835',
     });
     expect(r).toEqual({});
     expect(await prisma.jogador.findUniqueOrThrow({ where: { id: j.id } })).toMatchObject({
@@ -187,8 +188,16 @@ describe('completarCadastroConta', () => {
       sexo: 'F',
       cpf: CPF_A,
       rating: 900,
+      telefone: '64999117835',
       usuarioId: u.id,
     });
+  });
+
+  it('recusa telefone inválido', async () => {
+    const { u } = await contaComJogador();
+    expect(
+      await codigoDoErro(completarCadastroConta(u.id, { nome: 'Eva', sexo: 'F', telefone: '123' })),
+    ).toBe('DADOS_INVALIDOS');
   });
 
   it('completarCadastroConta com CPF de outro jogador grava o resto e devolve aviso', async () => {

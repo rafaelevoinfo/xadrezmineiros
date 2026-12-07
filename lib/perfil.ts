@@ -1,4 +1,5 @@
 import type { Jogador } from '@/generated/prisma/client';
+import { formatarTelefone } from '@/lib/telefone';
 
 export type ValoresJogador = {
   nome: string;
@@ -7,6 +8,7 @@ export type ValoresJogador = {
   /** "YYYY-MM-DD" */
   dataNascimento: string;
   cpf: string;
+  telefone: string;
 };
 
 export function formatarCpf(cpf: string): string {
@@ -22,5 +24,6 @@ export function valoresDoJogador(j: Jogador | null, nomePadrao: string): Valores
     // Coluna `@db.Date` (meia-noite UTC): a parte de data do ISO é a data certa.
     dataNascimento: j?.dataNascimento ? j.dataNascimento.toISOString().slice(0, 10) : '',
     cpf: j?.cpf ? formatarCpf(j.cpf) : '',
+    telefone: j?.telefone ? formatarTelefone(j.telefone) : '',
   };
 }

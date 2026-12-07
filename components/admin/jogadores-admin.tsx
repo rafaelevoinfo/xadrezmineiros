@@ -67,6 +67,7 @@ export function JogadoresAdmin({ jogadores, termo }: { jogadores: LinhaJogador[]
                 <TableHead>E-mail</TableHead>
                 <TableHead>Nascimento</TableHead>
                 <TableHead>CPF</TableHead>
+                <TableHead>Telefone</TableHead>
                 <TableHead>Conta</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
@@ -83,6 +84,9 @@ export function JogadoresAdmin({ jogadores, termo }: { jogadores: LinhaJogador[]
                   <TableCell className="whitespace-nowrap">{j.nascimento || '—'}</TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums">
                     {j.valores.cpf || '—'}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap tabular-nums">
+                    {j.valores.telefone || '—'}
                   </TableCell>
                   <TableCell>
                     {j.temConta ? <Badge variant="secondary">Tem conta</Badge> : '—'}

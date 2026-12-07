@@ -1,4 +1,4 @@
-import { ChevronDownIcon } from 'lucide-react';
+import { ChevronDownIcon, TrophyIcon, UserRoundIcon } from 'lucide-react';
 import Link from 'next/link';
 import { unstable_rethrow } from 'next/navigation';
 import { BotaoSair } from '@/components/botao-sair';
@@ -48,7 +48,8 @@ export async function Cabecalho() {
         </Link>
 
         <nav aria-label="Principal" className="ml-auto hidden items-center gap-6 text-sm md:flex">
-          <Link href="/torneios" className={LINK}>
+          <Link href="/torneios" className={`inline-flex items-center gap-1.5 ${LINK}`}>
+            <TrophyIcon className="size-4" aria-hidden />
             Torneios
           </Link>
           {admin && (
@@ -72,10 +73,13 @@ export async function Cabecalho() {
           )}
           {logado ? (
             <>
-              <Link href="/perfil" className={LINK}>
+              <Link href="/perfil" className={`inline-flex items-center gap-1.5 ${LINK}`}>
+                <UserRoundIcon className="size-4" aria-hidden />
                 Meu perfil
               </Link>
-              <BotaoSair className={`cursor-pointer disabled:opacity-60 ${LINK}`} />
+              <BotaoSair
+                className={`inline-flex cursor-pointer items-center gap-1.5 disabled:opacity-60 ${LINK}`}
+              />
             </>
           ) : (
             <Link
