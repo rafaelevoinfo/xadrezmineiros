@@ -68,6 +68,7 @@ function prepararCena(cena: THREE.Object3D): {
 
 const deslocamento = new THREE.Vector3();
 const alvo = new THREE.Vector3();
+const mira = new THREE.Vector3();
 
 /** Coloca a peça com o deslocamento (em coordenadas do mundo) desde onde ela está no modelo. */
 function posicionar(peca: Peca, dx: number, dy: number, dz: number, visivel: boolean) {
@@ -98,7 +99,7 @@ function Partida({ ativo, congelado, aoCarregar }: Omit<Props, 'aoFalhar'>) {
     const alturaTabuleiro = pecas[0]?.objetos[0].origemMundo.y ?? 0;
     const centro = new THREE.Vector3((a1.x + h8.x) / 2, alturaTabuleiro, (a1.z + h8.z) / 2);
     const anguloBrancas = Math.atan2(e1.x - e8.x, e1.z - e8.z);
-    return { centro, anguloBrancas, raio: passo * 21 };
+    return { centro, anguloBrancas, raio: passo * 22.5 };
   }, [tabuleiro, passo, pecas]);
 
   // Ao desmontar, devolve as peças às casas iniciais (o modelo fica em cache no useGLTF).
@@ -145,7 +146,13 @@ function Partida({ ativo, congelado, aoCarregar }: Omit<Props, 'aoFalhar'>) {
       geometria.centro.y + Math.sin(ELEVACAO) * geometria.raio,
       geometria.centro.z + Math.cos(angulo) * Math.cos(ELEVACAO) * geometria.raio,
     );
-    camera.lookAt(geometria.centro);
+    // Mira um pouco à frente do centro, para o tabuleiro (e não a borda de mármore) encher o quadro.
+    mira.set(
+      geometria.centro.x + Math.sin(angulo) * geometria.raio * 0.08,
+      geometria.centro.y,
+      geometria.centro.z + Math.cos(angulo) * geometria.raio * 0.08,
+    );
+    camera.lookAt(mira);
 
     if (!avisou.current) {
       avisou.current = true;
