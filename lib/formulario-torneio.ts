@@ -19,7 +19,7 @@ export function lerDadosTorneioDoForm(form: FormData) {
   return {
     nome: texto('nome'),
     descricao: opcional('descricao'),
-    local: opcional('local'),
+    local: texto('local'),
     inscricao: opcional('inscricao'),
     regulamento: opcional('regulamento'),
     tipo: texto('tipo') as 'SUICO' | 'PONTOS_CORRIDOS' | undefined,

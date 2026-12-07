@@ -40,7 +40,8 @@ export interface PartidaPublica {
 
 export interface TorneioPublico extends TorneioResumo {
   descricao: string | null;
-  local: string | null;
+  /** Vazio só em torneios criados antes de o campo existir. */
+  local: string;
   inscricao: string | null;
   /** Markdown. */
   regulamento: string | null;

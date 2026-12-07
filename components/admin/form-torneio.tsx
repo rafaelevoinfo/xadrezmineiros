@@ -23,7 +23,7 @@ export type ValoresTorneio = {
   id: string;
   nome: string;
   descricao: string | null;
-  local: string | null;
+  local: string;
   inscricao: string | null;
   regulamento: string | null;
   tipo: 'SUICO' | 'PONTOS_CORRIDOS';
@@ -168,13 +168,14 @@ export function FormTorneio({ valores, destino }: Props) {
         </Campo>
         <Campo
           id="local"
-          rotulo="Local (opcional)"
+          rotulo="Local"
           dica="Nome do lugar e endereço. Ex.: Clube XV, Rua das Flores, 100 — Centro, BH."
           className="sm:col-span-2"
         >
           <Input
             id="local"
             name="local"
+            required
             maxLength={255}
             defaultValue={valores?.local ?? ''}
             aria-describedby="local-dica"

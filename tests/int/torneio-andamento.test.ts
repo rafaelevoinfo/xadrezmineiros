@@ -30,6 +30,7 @@ async function torneioIniciado(
     tipo,
     qtdeRodadas,
     ritmo: '10+0',
+    local: 'Clube XV',
     dataInicio: new Date('2026-12-20T20:00:00Z'),
     inscricoesAbertas: true,
   });
@@ -348,6 +349,7 @@ describe('incluirJogadorAtrasado', () => {
       tipo: 'SUICO',
       qtdeRodadas: 2,
       ritmo: '10+0',
+      local: 'Clube XV',
       dataInicio: new Date('2026-12-20T20:00:00Z'),
       inscricoesAbertas: true,
     });

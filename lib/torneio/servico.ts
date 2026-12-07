@@ -8,7 +8,7 @@ import type { EstadoMotor, ResultadoPartida } from './tipos';
 export interface DadosTorneio {
   nome: string;
   descricao?: string | null;
-  local?: string | null;
+  local: string;
   inscricao?: string | null;
   regulamento?: string | null;
   tipo: 'SUICO' | 'PONTOS_CORRIDOS';
@@ -22,7 +22,11 @@ export const esquemaTorneio = z
   .object({
     nome: z.string().trim().min(1, 'Informe o nome do torneio.'),
     descricao: z.string().nullish(),
-    local: z.string().max(255, 'O local está longo demais (máx. 255 caracteres).').nullish(),
+    local: z
+      .string({ error: 'Informe o local do evento.' })
+      .trim()
+      .min(1, 'Informe o local do evento.')
+      .max(255, 'O local está longo demais (máx. 255 caracteres).'),
     inscricao: z.string().max(10_000, 'As informações de inscrição estão longas demais.').nullish(),
     regulamento: z.string().max(60_000, 'O regulamento está longo demais.').nullish(),
     tipo: z.enum(['SUICO', 'PONTOS_CORRIDOS'], { error: 'Tipo de torneio inválido.' }),
@@ -87,7 +91,6 @@ export async function criarTorneio(d: DadosTorneio): Promise<{ id: string }> {
     data: {
       ...v,
       descricao: v.descricao ?? null,
-      local: v.local ?? null,
       inscricao: v.inscricao ?? null,
       regulamento: v.regulamento ?? null,
     },
@@ -142,7 +145,7 @@ async function atualizarNaTransacao(tx: Tx, id: string, d: Partial<DadosTorneio>
       data: {
         nome: mesclado.nome,
         descricao: mesclado.descricao ?? null,
-        local: mesclado.local ?? null,
+        local: mesclado.local,
         inscricao: mesclado.inscricao ?? null,
         regulamento: mesclado.regulamento ?? null,
         inscricoesAbertas: mesclado.inscricoesAbertas,
@@ -155,7 +158,6 @@ async function atualizarNaTransacao(tx: Tx, id: string, d: Partial<DadosTorneio>
     data: {
       ...mesclado,
       descricao: mesclado.descricao ?? null,
-      local: mesclado.local ?? null,
       inscricao: mesclado.inscricao ?? null,
       regulamento: mesclado.regulamento ?? null,
     },

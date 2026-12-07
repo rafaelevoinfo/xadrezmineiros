@@ -51,6 +51,7 @@ function formTorneio(campos: Record<string, string> = {}): FormData {
     tipo: 'SUICO',
     qtdeRodadas: '3',
     ritmo: '10+0',
+    local: 'Clube XV',
     dataInicio: '2026-12-20T20:00',
     inscricoesAbertas: 'on',
   };
@@ -122,6 +123,39 @@ describe('salvarTorneio', () => {
       codigo: 'DADOS_INVALIDOS',
       erro: 'Informe o nome do torneio.',
     });
+  });
+
+  it('exige o local do evento', async () => {
+    await logar('ADMIN');
+    for (const local of ['', '   ']) {
+      expect(await salvarTorneio(null, formTorneio({ local }))).toMatchObject({
+        ok: false,
+        codigo: 'DADOS_INVALIDOS',
+        erro: 'Informe o local do evento.',
+      });
+    }
+    expect(await prisma.torneio.count()).toBe(0);
+  });
+
+  it('torneio antigo sem local (default vazio) só salva depois de preenchê-lo', async () => {
+    await logar('ADMIN');
+    const { id } = await prisma.torneio.create({
+      data: {
+        nome: 'Antigo',
+        tipo: 'SUICO',
+        qtdeRodadas: 3,
+        ritmo: '10+0',
+        dataInicio: new Date('2026-12-20T20:00:00Z'),
+      },
+    });
+    expect((await prisma.torneio.findUniqueOrThrow({ where: { id } })).local).toBe('');
+    const sem = formTorneio({ nome: 'Antigo' });
+    sem.delete('local');
+    expect(await salvarTorneio(id, sem)).toMatchObject({ codigo: 'DADOS_INVALIDOS' });
+    expect(await salvarTorneio(id, formTorneio({ local: ' Clube XV ' }))).toMatchObject({
+      ok: true,
+    });
+    expect((await prisma.torneio.findUniqueOrThrow({ where: { id } })).local).toBe('Clube XV');
   });
 
   it('depois do início edita só os campos livres (os travados não vêm no form)', async () => {

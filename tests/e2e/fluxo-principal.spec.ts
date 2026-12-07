@@ -45,6 +45,7 @@ test('admin conduz um suíço de 2 rodadas até o campeão', async ({ page, brow
   await page.getByLabel('Rodadas').fill('2');
   await page.getByLabel('Ritmo').fill('10+0');
   await page.getByLabel('Data e hora de início').fill('2030-01-01T10:00');
+  await page.getByLabel('Local').fill('Clube XV, Belo Horizonte');
   await expect(page.getByRole('switch', { name: 'Inscrições abertas' })).toBeChecked();
   // Clique duplo não pode criar dois torneios: dois cliques na mesma tarefa, antes de o React
   // desabilitar o botão.
