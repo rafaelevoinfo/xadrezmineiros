@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { ErroDominio, executarAcao, type ResultadoAcao } from '@/lib/erros';
 import { exigirSessao, type Sessao } from '@/lib/sessao';
-import { cancelarInscricao, inscreverJogador } from '@/lib/torneio/servico';
+import { cancelarInscricao, inscreverJogador, marcarCheckin } from '@/lib/torneio/servico';
 
 function jogadorDaSessao(sessao: Sessao): string {
   if (!sessao.jogador) {
@@ -49,6 +49,16 @@ export async function cancelar(torneioId: string): Promise<ResultadoAcao> {
   return executarAcao(async () => {
     const id = validarId(torneioId);
     await cancelarInscricao(id, jogadorDaSessao(sessao));
+    revalidar(id);
+  });
+}
+
+/** Check-in (ou desfaz) da inscrição do jogador da sessão; só com o check-in liberado. */
+export async function fazerCheckin(torneioId: string, presente: boolean): Promise<ResultadoAcao> {
+  const sessao = await exigirSessao();
+  return executarAcao(async () => {
+    const id = validarId(torneioId);
+    await marcarCheckin(id, { jogadorId: jogadorDaSessao(sessao) }, presente === true);
     revalidar(id);
   });
 }

@@ -8,10 +8,19 @@ import {
   gerarProximaRodada,
   incluirJogadorAtrasado,
   inscreverJogador,
-  iniciarTorneio,
+  iniciarTorneio as iniciarTorneioReal,
   lancarResultado,
+  liberarCheckin,
+  marcarCheckin,
   retirarJogador,
 } from '@/lib/torneio/servico';
+import { confirmarTodos } from '../suporte/checkin';
+
+/** Inicia como antes do check-in: todos os inscritos presentes (ver `confirmarTodos`). */
+async function iniciarTorneio(id: string): ReturnType<typeof iniciarTorneioReal> {
+  await confirmarTodos(id);
+  return iniciarTorneioReal(id);
+}
 
 let contador = 0;
 
@@ -399,5 +408,67 @@ describe('retirarJogador', () => {
   it('retirarJogador de inscrição inexistente lança INSCRICAO_NAO_ENCONTRADA', async () => {
     const id = await torneioIniciado('SUICO', 4, 2);
     expect(await codigoDe(retirarJogador(id, 'nao-existe'))).toBe('INSCRICAO_NAO_ENCONTRADA');
+  });
+});
+
+describe('check-in: ausentes e atrasados', () => {
+  /** Suíço de 2 rodadas com 5 inscritos; só os 4 primeiros fazem check-in. */
+  async function comUmAusente() {
+    const { id } = await criarTorneio({
+      nome: 'Com ausente',
+      tipo: 'SUICO',
+      qtdeRodadas: 2,
+      ritmo: '10+0',
+      local: 'Clube XV',
+      dataInicio: new Date('2026-12-20T20:00:00Z'),
+      inscricoesAbertas: true,
+    });
+    const jogadores = [];
+    for (let i = 0; i < 5; i++) {
+      const j = await novoJogador(1000 + i * 10);
+      await inscreverJogador(id, j.id, { porAdmin: false });
+      jogadores.push(j);
+    }
+    await liberarCheckin(id);
+    for (const j of jogadores.slice(0, 4)) await marcarCheckin(id, { jogadorId: j.id }, true);
+    await iniciarTorneioReal(id);
+    return { id, ausente: jogadores[4] };
+  }
+
+  it('quem não fez check-in fica ausente e fora das partidas', async () => {
+    const { id, ausente } = await comUmAusente();
+    const ins = await prisma.torneioJogador.findUniqueOrThrow({
+      where: { torneioId_jogadorId: { torneioId: id, jogadorId: ausente.id } },
+    });
+    expect(ins).toMatchObject({ ausente: true, ativo: false, checkinEm: null });
+    const partidas = await partidasDaRodada(id, 1);
+    expect(partidas).toHaveLength(2); // 4 presentes, sem bye
+    expect(partidas.some((p) => p.brancasId === ins.id || p.negrasId === ins.id)).toBe(false);
+  });
+
+  it('ausente que chega entra como atrasado, com check-in, na rodada seguinte', async () => {
+    const { id, ausente } = await comUmAusente();
+    await incluirJogadorAtrasado(id, ausente.id);
+    const ins = await prisma.torneioJogador.findUniqueOrThrow({
+      where: { torneioId_jogadorId: { torneioId: id, jogadorId: ausente.id } },
+    });
+    expect(ins).toMatchObject({ ausente: false, ativo: true });
+    expect(ins.checkinEm).not.toBeNull();
+    expect(await codigoDe(incluirJogadorAtrasado(id, ausente.id))).toBe('JA_INSCRITO');
+    await completarRodada(id, 1);
+    await gerarProximaRodada(id, 1);
+    const rodada2 = await partidasDaRodada(id, 2);
+    expect(rodada2.some((p) => p.brancasId === ins.id || p.negrasId === ins.id)).toBe(true);
+  });
+
+  it('jogador novo incluído depois do início já conta com check-in', async () => {
+    const id = await torneioIniciado('SUICO', 4, 2);
+    const novo = await novoJogador(1500);
+    await incluirJogadorAtrasado(id, novo.id);
+    const ins = await prisma.torneioJogador.findUniqueOrThrow({
+      where: { torneioId_jogadorId: { torneioId: id, jogadorId: novo.id } },
+    });
+    expect(ins.checkinEm).not.toBeNull();
+    expect(ins.ausente).toBe(false);
   });
 });

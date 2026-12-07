@@ -245,6 +245,7 @@ async function tentarInscrever(
       inscricoesAbertas: true,
       regulamento: true,
       limiteVagas: true,
+      checkinLiberado: true,
       versao: true,
     },
   });
@@ -283,8 +284,58 @@ async function tentarInscrever(
   });
   if (count === 0) throw new ConflitoVersao();
   await tx.torneioJogador.create({
-    data: { torneioId, jogadorId, ratingInscricao: jogador.rating ?? 0 },
+    data: {
+      torneioId,
+      jogadorId,
+      ratingInscricao: jogador.rating ?? 0,
+      // Inscrito pelo admin com o check-in aberto: está no local, já entra presente.
+      checkinEm: opcoes.porAdmin && torneio.checkinLiberado ? new Date() : null,
+    },
   });
+}
+
+// --- Check-in ---------------------------------------------------------------------------
+
+/** Libera o check-in (idempotente). Sem ele o torneio não pode ser iniciado. */
+export async function liberarCheckin(torneioId: string): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    await bloquearTorneioCriado(tx, torneioId);
+    await tx.torneio.update({
+      where: { id: torneioId },
+      data: { checkinLiberado: true, versao: { increment: 1 } },
+    });
+  }, OPCOES_TX);
+}
+
+/**
+ * Marca ou desmarca a presença de uma inscrição, só com o check-in liberado e antes do início.
+ * O jogador usa a própria inscrição (`jogadorId`); o admin usa o id da inscrição.
+ */
+export async function marcarCheckin(
+  torneioId: string,
+  alvo: { jogadorId: string } | { torneioJogadorId: string },
+  presente: boolean,
+): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const torneio = await bloquearTorneioCriado(tx, torneioId);
+    if (!torneio.checkinLiberado) {
+      throw new ErroDominio(
+        'CHECKIN_NAO_LIBERADO',
+        'O check-in deste torneio ainda não foi liberado.',
+      );
+    }
+    const where =
+      'jogadorId' in alvo
+        ? { torneioId, jogadorId: alvo.jogadorId }
+        : { torneioId, id: alvo.torneioJogadorId };
+    const { count } = await tx.torneioJogador.updateMany({
+      where,
+      data: { checkinEm: presente ? new Date() : null },
+    });
+    if (count === 0) {
+      throw new ErroDominio('INSCRICAO_NAO_ENCONTRADA', 'Inscrição não encontrada.');
+    }
+  }, OPCOES_TX);
 }
 
 export async function cancelarInscricao(torneioId: string, jogadorId: string): Promise<void> {
@@ -340,14 +391,28 @@ export async function atualizarClassificacao(
 export async function iniciarTorneio(id: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
     const torneio = await bloquearTorneioCriado(tx, id);
+    if (!torneio.checkinLiberado) {
+      throw new ErroDominio(
+        'INICIAR_SEM_CHECKIN',
+        'Libere o check-in antes de iniciar: só quem fizer check-in entra no emparceiramento.',
+      );
+    }
+    // Só quem fez check-in joga; os demais ficam como ausentes.
     const inscritos = await tx.torneioJogador.findMany({
-      where: { torneioId: id, ativo: true },
+      where: { torneioId: id, ativo: true, checkinEm: { not: null } },
       include: { jogador: true },
       orderBy: [{ ratingInscricao: 'desc' }, { inscritoEm: 'asc' }],
     });
     if (inscritos.length < 2) {
-      throw new ErroDominio('POUCOS_JOGADORES', 'São necessários ao menos 2 inscritos.');
+      throw new ErroDominio(
+        'POUCOS_JOGADORES',
+        'São necessários ao menos 2 jogadores com check-in.',
+      );
     }
+    await tx.torneioJogador.updateMany({
+      where: { torneioId: id, checkinEm: null },
+      data: { ausente: true, ativo: false },
+    });
     // A emparceiradora gulosa da biblioteca trava quando as rodadas se aproximam do total de jogadores.
     if (torneio.tipo === 'SUICO' && torneio.qtdeRodadas > inscritos.length - 2) {
       throw new ErroDominio(
@@ -525,10 +590,24 @@ export async function incluirJogadorAtrasado(torneioId: string, jogadorId: strin
     const existente = await tx.torneioJogador.findUnique({
       where: { torneioId_jogadorId: { torneioId, jogadorId } },
     });
-    if (existente) throw new ErroDominio('JA_INSCRITO', 'Jogador já inscrito neste torneio.');
-    const inscricao = await tx.torneioJogador.create({
-      data: { torneioId, jogadorId, ratingInscricao: jogador.rating ?? 0 },
-    });
+    if (existente && !existente.ausente) {
+      throw new ErroDominio('JA_INSCRITO', 'Jogador já inscrito neste torneio.');
+    }
+    // Quem chega depois do início já conta com check-in. Um ausente que chega reaproveita a
+    // inscrição (nunca esteve no motor, então entra como qualquer atrasado).
+    const inscricao = existente
+      ? await tx.torneioJogador.update({
+          where: { id: existente.id },
+          data: { ausente: false, ativo: true, checkinEm: new Date() },
+        })
+      : await tx.torneioJogador.create({
+          data: {
+            torneioId,
+            jogadorId,
+            ratingInscricao: jogador.rating ?? 0,
+            checkinEm: new Date(),
+          },
+        });
     motor.incluirAtrasado({
       id: inscricao.id,
       nome: jogador.nome,

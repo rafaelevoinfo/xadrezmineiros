@@ -10,10 +10,19 @@ import {
 import {
   criarTorneio,
   inscreverJogador,
-  iniciarTorneio,
+  iniciarTorneio as iniciarTorneioReal,
   lancarResultado,
+  liberarCheckin,
+  marcarCheckin,
   retirarJogador,
 } from '@/lib/torneio/servico';
+import { confirmarTodos } from '../suporte/checkin';
+
+/** Inicia como antes do check-in: todos os inscritos presentes (ver `confirmarTodos`). */
+async function iniciarTorneio(id: string): ReturnType<typeof iniciarTorneioReal> {
+  await confirmarTodos(id);
+  return iniciarTorneioReal(id);
+}
 
 let contador = 0;
 
@@ -179,10 +188,32 @@ describe('consultas de torneio', () => {
     await novoTorneio('T2');
     await inscreverJogador(t1, j.id, { porAdmin: true });
     await inscreverJogador(t1, x.id, { porAdmin: true });
-    expect(await minhaInscricao(t1, j.id)).toBe(true);
-    expect(await minhaInscricao(t1, 'nao-existe')).toBe(false);
+    expect(await minhaInscricao(t1, j.id)).toEqual({ checkin: false });
+    expect(await minhaInscricao(t1, 'nao-existe')).toBeNull();
     const meus = await meusTorneios(j.id);
     expect(meus.map((t) => t.nome)).toEqual(['T1']);
     expect(meus[0].qtdeInscritos).toBe(2);
+  });
+});
+
+describe('check-in nas consultas', () => {
+  it('ausentes saem da classificação e vêm em `ausentes`; check-in aparece no DTO', async () => {
+    const id = await novoTorneio('Com ausente', 'PONTOS_CORRIDOS', 1);
+    const js = [await novoJogador(), await novoJogador(), await novoJogador()];
+    for (const j of js) await inscreverJogador(id, j.id, { porAdmin: true });
+    await liberarCheckin(id);
+    await marcarCheckin(id, { jogadorId: js[0].id }, true);
+    await marcarCheckin(id, { jogadorId: js[1].id }, true);
+    const antes = await obterTorneioPublico(id);
+    expect(antes?.checkinLiberado).toBe(true);
+    expect(antes?.classificacao.filter((j) => j.checkin)).toHaveLength(2);
+    await iniciarTorneioReal(id);
+    const t = await obterTorneioPublico(id);
+    expect(t?.classificacao).toHaveLength(2);
+    expect(t?.ausentes).toHaveLength(1);
+    expect(t?.classificacao.map((j) => j.posicao)).toEqual([1, 2]);
+    expect(JSON.stringify(t?.ausentes)).not.toContain('jogadorId');
+    expect(await minhaInscricao(id, js[0].id)).toEqual({ checkin: true });
+    expect(await minhaInscricao(id, 'nao-inscrito')).toBeNull();
   });
 });

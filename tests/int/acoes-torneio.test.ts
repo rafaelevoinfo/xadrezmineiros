@@ -8,7 +8,9 @@ import {
   excluirTorneioAcao,
   finalizarTorneioAcao,
   gerarProximaRodadaAcao,
-  iniciarTorneioAcao,
+  iniciarTorneioAcao as iniciarTorneioAcaoReal,
+  liberarCheckinAcao,
+  marcarCheckinAdminAcao,
   inscreverAdminAcao,
   lancarResultadoAcao,
   removerInscritoAcao,
@@ -19,6 +21,13 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { mensagensErro } from '@/lib/erros';
 import { partidasRodadaAdmin } from '@/lib/torneio/consultas';
+import { confirmarTodos } from '../suporte/checkin';
+
+/** Inicia como antes do check-in: todos os inscritos presentes (ver `confirmarTodos`). */
+async function iniciarTorneioAcao(id: string): ReturnType<typeof iniciarTorneioAcaoReal> {
+  await confirmarTodos(id);
+  return iniciarTorneioAcaoReal(id);
+}
 
 vi.mock('next/headers', () => ({
   headers: async () => new Headers(),
@@ -416,7 +425,9 @@ describe('autorização', () => {
   const chamadas: Record<string, (ctx: Ctx) => Promise<unknown>> = {
     salvarTorneio: (c) => salvarTorneio(c.torneioId, formTorneio({ nome: 'Hackeado' })),
     excluirTorneioAcao: (c) => excluirTorneioAcao(c.torneioId),
-    iniciarTorneioAcao: (c) => iniciarTorneioAcao(c.torneioId),
+    iniciarTorneioAcao: (c) => iniciarTorneioAcaoReal(c.torneioId),
+    liberarCheckinAcao: (c) => liberarCheckinAcao(c.torneioId),
+    marcarCheckinAdminAcao: (c) => marcarCheckinAdminAcao(c.torneioId, c.torneioJogadorId, true),
     lancarResultadoAcao: (c) => lancarResultadoAcao(c.partidaId, '1-0', false),
     gerarProximaRodadaAcao: (c) => gerarProximaRodadaAcao(c.torneioId, 1),
     finalizarTorneioAcao: (c) => finalizarTorneioAcao(c.torneioId),

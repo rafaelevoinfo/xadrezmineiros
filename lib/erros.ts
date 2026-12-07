@@ -39,6 +39,9 @@ export const mensagensErro: Record<string, string> = {
   VAGAS_ESGOTADAS: 'As vagas deste torneio estão esgotadas.',
   CONFLITO_INSCRICAO: 'Muitas inscrições ao mesmo tempo neste torneio. Tente de novo.',
   LIMITE_ABAIXO_DOS_INSCRITOS: 'O limite de vagas não pode ser menor que o número de inscritos.',
+  CHECKIN_NAO_LIBERADO: 'O check-in deste torneio ainda não foi liberado.',
+  INICIAR_SEM_CHECKIN:
+    'Libere o check-in antes de iniciar: só quem fizer check-in entra no emparceiramento.',
   REGULAMENTO_NAO_ACEITO: 'Confirme que leu o regulamento para se inscrever.',
   INSCRICAO_NAO_ENCONTRADA: 'Inscrição não encontrada. Atualize a página.',
   INSCRICAO_CONFLITANTE:
@@ -53,7 +56,7 @@ export const mensagensErro: Record<string, string> = {
   PERFIL_INCOMPLETO: 'Complete seu perfil antes de se inscrever.',
   EMAIL_EM_USO: 'Já existe um jogador com este e-mail. Procure-o na busca.',
   CPF_EM_USO: 'Já existe um jogador com este CPF. Procure-o na busca.',
-  POUCOS_JOGADORES: 'São necessários ao menos 2 jogadores inscritos para iniciar o torneio.',
+  POUCOS_JOGADORES: 'São necessários ao menos 2 jogadores com check-in para iniciar o torneio.',
   RODADAS_DEMAIS:
     'Rodadas demais para a quantidade de jogadores. No suíço, o número de rodadas pode ser no ' +
     'máximo o de jogadores inscritos menos 2 (ex.: 3 rodadas exigem 5 jogadores). Inscreva mais ' +

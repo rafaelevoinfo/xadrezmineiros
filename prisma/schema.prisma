@@ -123,6 +123,7 @@ model Torneio {
   status            StatusTorneio    @default(CRIADO)
   inscricoesAbertas Boolean          @default(false)
   limiteVagas       Int? // sem valor = sem limite
+  checkinLiberado   Boolean          @default(false) // admin liberou o check-in; iniciar exige isso
   versao            Int              @default(0) // trava otimista: toda escrita no torneio incrementa
   rodadaAtual       Int              @default(0)
   estadoPareamento  Json?
@@ -143,6 +144,8 @@ model TorneioJogador {
   pontos          Float     @default(0)
   ordem           Int       @default(0)
   desempates      Json? // { medianBuchholz, buchholz, sonnebornBerger }
+  checkinEm       DateTime? // presença confirmada (pelo jogador ou pelo admin)
+  ausente         Boolean   @default(false) // sem check-in no início: fora do emparceiramento
   inscritoEm      DateTime  @default(now())
   partidasBrancas Partida[] @relation("brancas")
   partidasNegras  Partida[] @relation("negras")

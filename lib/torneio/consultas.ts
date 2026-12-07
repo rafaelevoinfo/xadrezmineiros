@@ -28,6 +28,8 @@ export interface JogadorPublico {
   posicao: number;
   ativo: boolean;
   desempates: Desempates | null;
+  /** Presença confirmada no check-in. */
+  checkin: boolean;
 }
 
 export interface PartidaPublica {
@@ -48,7 +50,10 @@ export interface TorneioPublico extends TorneioResumo {
   inscricoesAbertas: boolean;
   /** `null` = sem limite. */
   limiteVagas: number | null;
+  checkinLiberado: boolean;
+  /** Sem os ausentes (inscritos sem check-in no início), que vêm em `ausentes`. */
   classificacao: JogadorPublico[];
+  ausentes: JogadorPublico[];
   rodadas: { numero: number; dataInicio: Date; partidas: PartidaPublica[] }[];
 }
 
@@ -57,8 +62,9 @@ export interface JogadorAdmin extends JogadorPublico {
   ratingInscricao: number;
 }
 
-export interface TorneioAdmin extends Omit<TorneioPublico, 'classificacao'> {
+export interface TorneioAdmin extends Omit<TorneioPublico, 'classificacao' | 'ausentes'> {
   classificacao: JogadorAdmin[];
+  ausentes: JogadorAdmin[];
 }
 
 // Apenas campos do torneio; nunca dados privados de jogador.
@@ -137,9 +143,16 @@ export async function listarTorneios(f: {
   return ordenar(linhas.map(paraResumo));
 }
 
-export async function minhaInscricao(torneioId: string, jogadorId: string): Promise<boolean> {
-  const n = await prisma.torneioJogador.count({ where: { torneioId, jogadorId } });
-  return n > 0;
+/** Inscrição do jogador no torneio (`null` se não inscrito). */
+export async function minhaInscricao(
+  torneioId: string,
+  jogadorId: string,
+): Promise<{ checkin: boolean } | null> {
+  const i = await prisma.torneioJogador.findUnique({
+    where: { torneioId_jogadorId: { torneioId, jogadorId } },
+    select: { checkinEm: true },
+  });
+  return i ? { checkin: i.checkinEm !== null } : null;
 }
 
 export async function meusTorneios(jogadorId: string): Promise<TorneioResumo[]> {
@@ -161,8 +174,11 @@ async function carregarTorneio(id: string) {
       regulamento: true,
       inscricoesAbertas: true,
       limiteVagas: true,
+      checkinLiberado: true,
       inscritos: {
         select: {
+          checkinEm: true,
+          ausente: true,
           id: true,
           jogadorId: true,
           ratingInscricao: true,
@@ -196,11 +212,23 @@ async function carregarTorneio(id: string) {
 
 function montar(t: NonNullable<Awaited<ReturnType<typeof carregarTorneio>>>): TorneioAdmin {
   const iniciado = t.status !== 'CRIADO';
-  const inscritos = [...t.inscritos].sort((a, b) =>
+  const ordenados = [...t.inscritos].sort((a, b) =>
     iniciado
       ? a.ordem - b.ordem
       : b.ratingInscricao - a.ratingInscricao || a.jogador.nome.localeCompare(b.jogador.nome),
   );
+  const jogadorAdmin = (i: (typeof ordenados)[number], idx: number): JogadorAdmin => ({
+    torneioJogadorId: i.id,
+    jogadorId: i.jogadorId,
+    ratingInscricao: i.ratingInscricao,
+    nome: i.jogador.nome,
+    rating: i.ratingInscricao,
+    pontos: i.pontos,
+    posicao: idx + 1,
+    ativo: i.ativo,
+    desempates: iniciado ? (i.desempates as Desempates | null) : null,
+    checkin: i.checkinEm !== null,
+  });
   return {
     ...paraResumo(t),
     descricao: t.descricao,
@@ -209,17 +237,12 @@ function montar(t: NonNullable<Awaited<ReturnType<typeof carregarTorneio>>>): To
     regulamento: t.regulamento,
     inscricoesAbertas: t.inscricoesAbertas,
     limiteVagas: t.limiteVagas,
-    classificacao: inscritos.map((i, idx) => ({
-      torneioJogadorId: i.id,
-      jogadorId: i.jogadorId,
-      ratingInscricao: i.ratingInscricao,
-      nome: i.jogador.nome,
-      rating: i.ratingInscricao,
-      pontos: i.pontos,
-      posicao: idx + 1,
-      ativo: i.ativo,
-      desempates: iniciado ? (i.desempates as Desempates | null) : null,
-    })),
+    checkinLiberado: t.checkinLiberado,
+    classificacao: ordenados.filter((i) => !i.ausente).map(jogadorAdmin),
+    ausentes: ordenados
+      .filter((i) => i.ausente)
+      .sort((a, b) => a.jogador.nome.localeCompare(b.jogador.nome, 'pt-BR'))
+      .map((i) => ({ ...jogadorAdmin(i, 0), posicao: 0 })),
     rodadas: t.rodadas.map((r) => ({
       numero: r.numero,
       dataInicio: r.dataInicio,
@@ -242,17 +265,21 @@ export async function obterTorneioAdmin(id: string): Promise<TorneioAdmin | null
 export async function obterTorneioPublico(id: string): Promise<TorneioPublico | null> {
   const t = await obterTorneioAdmin(id);
   if (!t) return null;
+  // Lista explícita de campos: nada de `jogadorId` nem dados privados no DTO público.
+  const publico = (j: JogadorAdmin): JogadorPublico => ({
+    torneioJogadorId: j.torneioJogadorId,
+    nome: j.nome,
+    rating: j.rating,
+    pontos: j.pontos,
+    posicao: j.posicao,
+    ativo: j.ativo,
+    desempates: j.desempates,
+    checkin: j.checkin,
+  });
   return {
     ...t,
-    classificacao: t.classificacao.map((j) => ({
-      torneioJogadorId: j.torneioJogadorId,
-      nome: j.nome,
-      rating: j.rating,
-      pontos: j.pontos,
-      posicao: j.posicao,
-      ativo: j.ativo,
-      desempates: j.desempates,
-    })),
+    classificacao: t.classificacao.map(publico),
+    ausentes: t.ausentes.map(publico),
   };
 }
 

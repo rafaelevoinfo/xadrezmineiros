@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { MapPin, Settings } from 'lucide-react';
+import { Check, MapPin, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatarDataHora } from '@/lib/datas';
 import { obterSessao } from '@/lib/sessao';
-import { minhaInscricao, obterTorneioPublico } from '@/lib/torneio/consultas';
+import { minhaInscricao, obterTorneioPublico, type JogadorPublico } from '@/lib/torneio/consultas';
 import { cn } from '@/lib/utils';
 import { Inscricao } from './inscricao';
 
@@ -39,13 +39,15 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
   if (!t) notFound();
 
   const sessao = await obterSessao();
-  const inscrito = sessao?.jogador ? await minhaInscricao(t.id, sessao.jogador.id) : false;
+  const minha = sessao?.jogador ? await minhaInscricao(t.id, sessao.jogador.id) : null;
   const naoIniciado = t.status === 'CRIADO';
   const esgotado = t.limiteVagas !== null && t.qtdeInscritos >= t.limiteVagas;
   const status = STATUS[t.status];
   const inscritos = [...t.classificacao].sort(
     (a, b) => b.rating - a.rating || a.nome.localeCompare(b.nome, 'pt-BR'),
   );
+  const mostrarCheckin = naoIniciado && t.checkinLiberado;
+  const comCheckin = t.classificacao.filter((j) => j.checkin).length;
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:pt-10">
@@ -113,7 +115,9 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
           <Inscricao
             torneioId={t.id}
             logado={sessao !== null}
-            inscrito={inscrito}
+            inscrito={minha !== null}
+            meuCheckin={minha?.checkin ?? false}
+            checkinLiberado={t.checkinLiberado}
             inscricoesAbertas={naoIniciado && t.inscricoesAbertas}
             naoIniciado={naoIniciado}
             vagasEsgotadas={esgotado}
@@ -157,34 +161,70 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
           )}
         </TabsContent>
 
-        <TabsContent value="inscritos">
+        <TabsContent value="inscritos" className="space-y-3">
+          {mostrarCheckin && (
+            <p className="text-sm text-secundario">
+              Check-in liberado: {comCheckin} de {inscritos.length} confirmaram presença.
+            </p>
+          )}
           {inscritos.length === 0 ? (
             <Vazio>Nenhum jogador inscrito ainda.</Vazio>
           ) : (
-            <ol className="divide-y divide-borda rounded-md border border-borda bg-superficie">
-              {inscritos.map((j) => (
-                <li
-                  key={j.torneioJogadorId}
-                  className={cn(
-                    'flex items-center justify-between gap-3 px-3 py-2 text-sm',
-                    !j.ativo && 'opacity-60',
-                  )}
-                >
-                  <span className="min-w-0 break-words text-texto">
-                    {j.nome}
-                    {!j.ativo && <span className="ml-2 text-xs text-secundario">retirado</span>}
-                  </span>
-                  <span className="shrink-0 text-secundario tabular-nums">
-                    <span className="sr-only">Rating </span>
-                    {j.rating}
-                  </span>
-                </li>
-              ))}
-            </ol>
+            <ListaInscritos jogadores={inscritos} mostrarCheckin={mostrarCheckin} />
+          )}
+          {t.ausentes.length > 0 && (
+            <section aria-labelledby="titulo-ausentes" className="space-y-2 pt-2">
+              <h2 id="titulo-ausentes" className="text-sm font-medium text-secundario">
+                Não compareceram ({t.ausentes.length})
+              </h2>
+              <ListaInscritos jogadores={t.ausentes} ausentes />
+            </section>
           )}
         </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+function ListaInscritos({
+  jogadores,
+  mostrarCheckin = false,
+  ausentes = false,
+}: {
+  jogadores: JogadorPublico[];
+  mostrarCheckin?: boolean;
+  ausentes?: boolean;
+}) {
+  return (
+    <ol className="divide-y divide-borda rounded-md border border-borda bg-superficie">
+      {jogadores.map((j) => (
+        <li
+          key={j.torneioJogadorId}
+          className={cn(
+            'flex items-center justify-between gap-3 px-3 py-2 text-sm',
+            (ausentes || !j.ativo) && 'opacity-60',
+          )}
+        >
+          <span className="min-w-0 break-words text-texto">
+            {j.nome}
+            {!ausentes && !j.ativo && (
+              <span className="ml-2 text-xs text-secundario">retirado</span>
+            )}
+            {ausentes && <span className="ml-2 text-xs text-secundario">não compareceu</span>}
+            {mostrarCheckin && j.checkin && (
+              <span className="ml-2 inline-flex items-center gap-1 text-xs font-medium text-sucesso">
+                <Check className="size-3.5" aria-hidden />
+                presente
+              </span>
+            )}
+          </span>
+          <span className="shrink-0 text-secundario tabular-nums">
+            <span className="sr-only">Rating </span>
+            {j.rating}
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }
 

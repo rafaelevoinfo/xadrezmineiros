@@ -20,6 +20,8 @@ import {
   iniciarTorneio,
   inscreverJogador,
   lancarResultado,
+  liberarCheckin,
+  marcarCheckin,
   retirarJogador,
   type DadosTorneio,
 } from '@/lib/torneio/servico';
@@ -98,6 +100,27 @@ export async function excluirTorneioAcao(id: string): Promise<ResultadoAcao> {
     const torneioId = idTorneio(id);
     await excluirTorneio(torneioId);
     revalidar(torneioId);
+  });
+}
+
+export async function liberarCheckinAcao(id: string): Promise<ResultadoAcao> {
+  return acaoAdmin(async () => {
+    const torneioId = idTorneio(id);
+    await liberarCheckin(torneioId);
+    revalidar(torneioId);
+  });
+}
+
+/** Admin marca ou desmarca a presença de um inscrito (com o check-in liberado). */
+export async function marcarCheckinAdminAcao(
+  torneioId: string,
+  torneioJogadorId: string,
+  presente: boolean,
+): Promise<ResultadoAcao> {
+  return acaoAdmin(async () => {
+    const id = idTorneio(torneioId);
+    await marcarCheckin(id, { torneioJogadorId: idInscricao(torneioJogadorId) }, presente === true);
+    revalidar(id);
   });
 }
 

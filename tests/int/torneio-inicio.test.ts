@@ -5,9 +5,18 @@ import {
   criarTorneio,
   excluirTorneio,
   inscreverJogador,
-  iniciarTorneio,
+  iniciarTorneio as iniciarTorneioReal,
+  liberarCheckin,
+  marcarCheckin,
   type DadosTorneio,
 } from '@/lib/torneio/servico';
+import { confirmarTodos } from '../suporte/checkin';
+
+/** Inicia como antes do check-in: todos os inscritos presentes (ver `confirmarTodos`). */
+async function iniciarTorneio(id: string): ReturnType<typeof iniciarTorneioReal> {
+  await confirmarTodos(id);
+  return iniciarTorneioReal(id);
+}
 
 let contador = 0;
 
@@ -321,5 +330,90 @@ describe('limite de vagas (trava otimista)', () => {
     expect((await prisma.torneio.findUniqueOrThrow({ where: { id } })).limiteVagas).toBeNull();
     expect(await codigoDe(novoTorneio({ limiteVagas: 1 }))).toBe('DADOS_INVALIDOS');
     expect(await codigoDe(novoTorneio({ limiteVagas: 2.5 }))).toBe('DADOS_INVALIDOS');
+  });
+});
+
+describe('check-in', () => {
+  const checkinDe = async (torneioId: string, jogadorId: string) =>
+    (
+      await prisma.torneioJogador.findUniqueOrThrow({
+        where: { torneioId_jogadorId: { torneioId, jogadorId } },
+      })
+    ).checkinEm;
+
+  it('iniciar exige check-in liberado e ao menos 2 presentes', async () => {
+    const { id } = await novoTorneio({ tipo: 'PONTOS_CORRIDOS', qtdeRodadas: 1 });
+    const js = await Promise.all(['A', 'B', 'C'].map((n) => novoJogador(n)));
+    for (const j of js) await inscreverJogador(id, j.id, { porAdmin: false });
+    expect(await codigoDe(iniciarTorneioReal(id))).toBe('INICIAR_SEM_CHECKIN');
+    await liberarCheckin(id);
+    expect(await codigoDe(iniciarTorneioReal(id))).toBe('POUCOS_JOGADORES');
+    await marcarCheckin(id, { jogadorId: js[0].id }, true);
+    expect(await codigoDe(iniciarTorneioReal(id))).toBe('POUCOS_JOGADORES');
+    await marcarCheckin(id, { jogadorId: js[1].id }, true);
+    await iniciarTorneioReal(id);
+    expect((await prisma.torneio.findUniqueOrThrow({ where: { id } })).status).toBe('EM_ANDAMENTO');
+  });
+
+  it('rodadas do suíço contam só os presentes', async () => {
+    const { id } = await novoTorneio({ qtdeRodadas: 2 });
+    const js = await Promise.all(['A', 'B', 'C', 'D'].map((n) => novoJogador(n)));
+    for (const j of js) await inscreverJogador(id, j.id, { porAdmin: false });
+    await liberarCheckin(id);
+    for (const j of js.slice(0, 3)) await marcarCheckin(id, { jogadorId: j.id }, true);
+    expect(await codigoDe(iniciarTorneioReal(id))).toBe('RODADAS_DEMAIS');
+  });
+
+  it('check-in só depois de liberado; pode ser desfeito; só da própria inscrição', async () => {
+    const { id } = await novoTorneio();
+    const [a, b] = await Promise.all(['A', 'B'].map((n) => novoJogador(n)));
+    await inscreverJogador(id, a.id, { porAdmin: false });
+    expect(await codigoDe(marcarCheckin(id, { jogadorId: a.id }, true))).toBe(
+      'CHECKIN_NAO_LIBERADO',
+    );
+    await liberarCheckin(id);
+    await marcarCheckin(id, { jogadorId: a.id }, true);
+    expect(await checkinDe(id, a.id)).not.toBeNull();
+    await marcarCheckin(id, { jogadorId: a.id }, false);
+    expect(await checkinDe(id, a.id)).toBeNull();
+    expect(await codigoDe(marcarCheckin(id, { jogadorId: b.id }, true))).toBe(
+      'INSCRICAO_NAO_ENCONTRADA',
+    );
+  });
+
+  it('admin marca presença pela inscrição, só deste torneio', async () => {
+    const { id } = await novoTorneio();
+    const { id: outro } = await novoTorneio();
+    const a = await novoJogador('A');
+    await inscreverJogador(id, a.id, { porAdmin: true });
+    const ins = await prisma.torneioJogador.findFirstOrThrow({ where: { torneioId: id } });
+    await liberarCheckin(outro);
+    expect(await codigoDe(marcarCheckin(outro, { torneioJogadorId: ins.id }, true))).toBe(
+      'INSCRICAO_NAO_ENCONTRADA',
+    );
+    await liberarCheckin(id);
+    await marcarCheckin(id, { torneioJogadorId: ins.id }, true);
+    expect(await checkinDe(id, a.id)).not.toBeNull();
+  });
+
+  it('inscrito pelo admin com o check-in liberado já entra presente; antes, não', async () => {
+    const { id } = await novoTorneio();
+    const [a, b, c] = await Promise.all(['A', 'B', 'C'].map((n) => novoJogador(n)));
+    await inscreverJogador(id, a.id, { porAdmin: true });
+    await liberarCheckin(id);
+    await inscreverJogador(id, b.id, { porAdmin: true });
+    await inscreverJogador(id, c.id, { porAdmin: false });
+    expect(await checkinDe(id, a.id)).toBeNull();
+    expect(await checkinDe(id, b.id)).not.toBeNull();
+    expect(await checkinDe(id, c.id)).toBeNull();
+  });
+
+  it('liberar check-in de torneio iniciado lança TORNEIO_INICIADO', async () => {
+    const { id } = await novoTorneio({ tipo: 'PONTOS_CORRIDOS', qtdeRodadas: 1 });
+    for (const n of ['A', 'B']) {
+      await inscreverJogador(id, (await novoJogador(n)).id, { porAdmin: true });
+    }
+    await iniciarTorneio(id);
+    expect(await codigoDe(liberarCheckin(id))).toBe('TORNEIO_INICIADO');
   });
 });

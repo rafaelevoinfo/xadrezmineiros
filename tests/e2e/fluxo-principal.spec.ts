@@ -65,11 +65,30 @@ test('admin conduz um suíço de 2 rodadas até o campeão', async ({ page, brow
     ['Jogador B', 1900],
     ['Jogador C', 1800],
     ['Jogador D', 1700],
+    ['Jogador Faltoso', 1600],
   ];
   for (const [nome, rating] of jogadores) await criarJogadorSemConta(page, nome, rating);
 
+  // Sem check-in liberado não dá para iniciar.
+  await page.getByRole('tab', { name: 'Configurações' }).click();
+  await expect(page.getByRole('button', { name: 'Iniciar torneio' })).toBeDisabled();
+
+  // Libera o check-in e marca a presença de quatro; o quinto falta.
+  await page.getByRole('tab', { name: /Jogadores/ }).click();
+  await page.getByRole('button', { name: 'Liberar check-in' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Liberar', exact: true }).click();
+  for (const [nome] of jogadores.slice(0, 4)) {
+    const presenca = page.getByRole('checkbox', { name: `Presença de ${nome}` });
+    await presenca.click();
+    await expect(presenca).toBeChecked();
+  }
+  await expect(page.getByText('4 de 5 inscritos confirmaram presença.')).toBeVisible();
+
   await page.getByRole('tab', { name: 'Configurações' }).click();
   await page.getByRole('button', { name: 'Iniciar torneio' }).click();
+  await expect(page.getByRole('dialog')).toContainText(
+    '1 inscrito sem check-in ficará como ausente.',
+  );
   await page.getByRole('dialog').getByRole('button', { name: 'Iniciar', exact: true }).click();
   await expect(page.getByRole('heading', { name: /Rodada 1 de 2/ })).toBeVisible();
 
@@ -90,6 +109,12 @@ test('admin conduz um suíço de 2 rodadas até o campeão', async ({ page, brow
   await expect(campeao).toHaveCount(1);
   await expect(campeao.getByRole('cell').nth(0)).toHaveText('1');
   await expect(campeao.getByRole('cell').nth(2)).toHaveText('2');
+  // O faltoso não está na classificação; aparece entre os que não compareceram.
+  await expect(publica.getByRole('row').filter({ hasText: 'Jogador Faltoso' })).toHaveCount(0);
+  await publica.getByRole('tab', { name: /Inscritos/ }).click();
+  await expect(publica.getByRole('listitem').filter({ hasText: 'Jogador Faltoso' })).toContainText(
+    'não compareceu',
+  );
   // Nenhum e-mail no texto visível nem no HTML (o HTML tem "@" de CSS, por isso o domínio).
   expect(await publica.locator('body').innerText()).not.toContain('@');
   expect(await publica.content()).not.toContain('e2e.local');
@@ -132,6 +157,42 @@ test('usuário cria conta e se inscreve', async ({ page }) => {
 
   await page.getByRole('tab', { name: /Inscritos/ }).click();
   await expect(page.getByRole('listitem').filter({ hasText: 'Maria E2E' })).toBeVisible();
+});
+
+test('jogador faz o próprio check-in depois que o admin libera', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await page.goto(`/criar-conta?voltar=${encodeURIComponent(`/torneios/${ID_TORNEIO_ABERTO}`)}`);
+  await page.getByLabel('Nome').fill('Joana Check-in');
+  await page.getByLabel('Sexo').click();
+  await page.getByRole('option', { name: 'Feminino' }).click();
+  await page.getByLabel('E-mail').fill('joana@e2e.local');
+  await page.getByLabel('Senha').fill(SENHA);
+  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await page.waitForURL(`**/torneios/${ID_TORNEIO_ABERTO}`);
+  await page.getByRole('checkbox', { name: 'Eu li o regulamento' }).click();
+  await page.getByRole('button', { name: 'Inscrever-me' }).click();
+  await expect(page.getByText('Você está inscrito')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Fazer check-in' })).toHaveCount(0);
+
+  // O admin libera o check-in em outra sessão.
+  const contexto = await browser.newContext({ baseURL });
+  const admin = await contexto.newPage();
+  await entrar(admin, ADMIN);
+  await admin.goto(`/admin/torneios/${ID_TORNEIO_ABERTO}?aba=jogadores`);
+  await admin.getByRole('button', { name: 'Liberar check-in' }).click();
+  await admin.getByRole('dialog').getByRole('button', { name: 'Liberar', exact: true }).click();
+  await expect(admin.getByText(/Check-in liberado:/)).toBeVisible();
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Fazer check-in' }).click();
+  await expect(page.getByText('Check-in feito', { exact: true })).toBeVisible();
+
+  await admin.reload();
+  await expect(admin.getByRole('checkbox', { name: 'Presença de Joana Check-in' })).toBeChecked();
+  await contexto.close();
 });
 
 test('admin vê a engrenagem para gerenciar o torneio', async ({ page }) => {

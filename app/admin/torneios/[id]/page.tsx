@@ -88,6 +88,8 @@ export default async function GerenciarTorneio({ params }: PageProps<'/admin/tor
           status={t.status}
           tipo={t.tipo}
           inscritos={inscritosPorNome}
+          ausentes={t.ausentes}
+          checkinLiberado={t.checkinLiberado}
           naUltimaRodada={emAndamento && t.totalRodadas !== null && t.rodadaAtual >= t.totalRodadas}
         />
       ),
@@ -141,7 +143,8 @@ export default async function GerenciarTorneio({ params }: PageProps<'/admin/tor
                 Andamento
               </h2>
               <p className="text-sm text-secundario">
-                Com os jogadores inscritos, inicie o torneio para gerar a rodada 1.
+                No dia do evento, libere o check-in; com os presentes confirmados, inicie o torneio
+                para gerar a rodada 1.
               </p>
               <AcoesTorneio
                 torneioId={t.id}
@@ -149,6 +152,8 @@ export default async function GerenciarTorneio({ params }: PageProps<'/admin/tor
                 tipo={t.tipo}
                 qtdeRodadas={config.qtdeRodadas}
                 inscritos={t.qtdeInscritos}
+                checkinLiberado={t.checkinLiberado}
+                comCheckin={t.classificacao.filter((j) => j.checkin).length}
               />
             </section>
           )}

@@ -6,11 +6,13 @@ import {
   ajustarRatingAcao,
   criarEInscreverAcao,
   inscreverAdminAcao,
+  marcarCheckinAdminAcao,
   removerInscritoAcao,
   retirarJogadorAcao,
 } from '@/app/actions/torneio';
 import { aoEnviar, Campo, CAMPO_INPUT, CamposJogador } from '@/components/campos-jogador';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -23,6 +25,7 @@ import { Input } from '@/components/ui/input';
 import type { JogadorAdmin } from '@/lib/torneio/consultas';
 import { cn } from '@/lib/utils';
 import { Confirmar } from './confirmar';
+import { PainelCheckin } from './painel-checkin';
 import { SeletorJogador } from './seletor-jogador';
 import { useAcao } from './usar-acao';
 
@@ -31,20 +34,40 @@ type Props = {
   status: 'CRIADO' | 'EM_ANDAMENTO' | 'FINALIZADO';
   tipo: 'SUICO' | 'PONTOS_CORRIDOS';
   inscritos: JogadorAdmin[];
+  /** Inscritos sem check-in no início (fora do emparceiramento). */
+  ausentes: JogadorAdmin[];
+  checkinLiberado: boolean;
   /** Na última rodada do suíço não há rodada para um atrasado jogar. */
   naUltimaRodada: boolean;
 };
 
 /** Aba "Jogadores": inscrever/remover antes do início; incluir atrasado e retirar depois. */
-export function InscritosAdmin({ torneioId, status, tipo, inscritos, naUltimaRodada }: Props) {
+export function InscritosAdmin({
+  torneioId,
+  status,
+  tipo,
+  inscritos,
+  ausentes,
+  checkinLiberado,
+  naUltimaRodada,
+}: Props) {
   const naoIniciado = status === 'CRIADO';
-  const podeIncluir =
-    naoIniciado || (status === 'EM_ANDAMENTO' && tipo === 'SUICO' && !naUltimaRodada);
+  const podeIncluirAtrasado = status === 'EM_ANDAMENTO' && tipo === 'SUICO' && !naUltimaRodada;
+  const podeIncluir = naoIniciado || podeIncluirAtrasado;
   const ativos = inscritos.filter((j) => j.ativo).length;
+  const mostrarCheckin = naoIniciado && checkinLiberado;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <section aria-labelledby="titulo-inscritos" className="min-w-0 space-y-3">
+        {naoIniciado && (
+          <PainelCheckin
+            torneioId={torneioId}
+            checkinLiberado={checkinLiberado}
+            inscritos={inscritos.length}
+            comCheckin={inscritos.filter((j) => j.checkin).length}
+          />
+        )}
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="titulo-inscritos" className="font-titulo text-xl text-texto">
             Inscritos
@@ -67,9 +90,27 @@ export function InscritosAdmin({ torneioId, status, tipo, inscritos, naUltimaRod
                 jogador={j}
                 naoIniciado={naoIniciado}
                 emAndamento={status === 'EM_ANDAMENTO'}
+                mostrarCheckin={mostrarCheckin}
               />
             ))}
           </ul>
+        )}
+        {ausentes.length > 0 && (
+          <section aria-labelledby="titulo-ausentes" className="space-y-2 pt-2">
+            <h3 id="titulo-ausentes" className="text-sm font-medium text-secundario">
+              Ausentes — sem check-in no início ({ausentes.length})
+            </h3>
+            <ul className="divide-y divide-borda rounded-md border border-borda bg-superficie">
+              {ausentes.map((j) => (
+                <LinhaAusente
+                  key={j.torneioJogadorId}
+                  torneioId={torneioId}
+                  jogador={j}
+                  podeIncluir={podeIncluirAtrasado}
+                />
+              ))}
+            </ul>
+          </section>
         )}
       </section>
 
@@ -84,16 +125,49 @@ export function InscritosAdmin({ torneioId, status, tipo, inscritos, naUltimaRod
   );
 }
 
+function LinhaAusente({
+  torneioId,
+  jogador: j,
+  podeIncluir,
+}: {
+  torneioId: string;
+  jogador: JogadorAdmin;
+  podeIncluir: boolean;
+}) {
+  const { pendente, executar } = useAcao();
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 text-sm">
+      <span className="min-w-0 flex-1 basis-40 break-words text-secundario">{j.nome}</span>
+      {podeIncluir && (
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={pendente}
+          onClick={() =>
+            executar(() => inscreverAdminAcao(torneioId, j.jogadorId), {
+              sucesso: `${j.nome} incluído como atrasado.`,
+            })
+          }
+        >
+          {pendente ? 'Incluindo…' : 'Chegou: incluir como atrasado'}
+        </Button>
+      )}
+    </li>
+  );
+}
+
 function LinhaInscrito({
   torneioId,
   jogador: j,
   naoIniciado,
   emAndamento,
+  mostrarCheckin,
 }: {
   torneioId: string;
   jogador: JogadorAdmin;
   naoIniciado: boolean;
   emAndamento: boolean;
+  mostrarCheckin: boolean;
 }) {
   const { pendente, executar } = useAcao();
   const [rating, setRating] = useState(String(j.ratingInscricao));
@@ -125,6 +199,22 @@ function LinhaInscrito({
           </span>
         )}
       </span>
+      {mostrarCheckin && (
+        <label className="flex items-center gap-1.5 text-xs font-medium text-texto">
+          <Checkbox
+            checked={j.checkin}
+            disabled={pendente}
+            onCheckedChange={(v) =>
+              executar(() => marcarCheckinAdminAcao(torneioId, j.torneioJogadorId, v === true), {
+                sucesso:
+                  v === true ? `${j.nome}: presença confirmada.` : `${j.nome}: check-in desfeito.`,
+              })
+            }
+            aria-label={`Presença de ${j.nome}`}
+          />
+          Presente
+        </label>
+      )}
       {naoIniciado ? (
         <>
           <form

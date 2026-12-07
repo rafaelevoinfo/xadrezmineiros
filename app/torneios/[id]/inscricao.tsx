@@ -1,19 +1,25 @@
 'use client';
 
+import { CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useId, useState, useTransition, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { cancelar, inscrever } from '@/app/actions/inscricao';
+import { cancelar, fazerCheckin, inscrever } from '@/app/actions/inscricao';
 import { avisarErroInesperado } from '@/components/erro-inesperado';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 
 type Props = {
   torneioId: string;
   logado: boolean;
   inscrito: boolean;
+  /** O jogador da sessão já fez check-in. */
+  meuCheckin: boolean;
+  /** O admin liberou o check-in (torneio ainda não iniciado). */
+  checkinLiberado: boolean;
   /** Status `CRIADO` e inscrições abertas. */
   inscricoesAbertas: boolean;
   /** Status `CRIADO`: ainda dá para cancelar. */
@@ -30,6 +36,8 @@ export function Inscricao({
   torneioId,
   logado,
   inscrito,
+  meuCheckin,
+  checkinLiberado,
   inscricoesAbertas,
   naoIniciado,
   vagasEsgotadas,
@@ -44,15 +52,24 @@ export function Inscricao({
   const paginaLogin = `/entrar?voltar=${encodeURIComponent(`/torneios/${torneioId}#inscricao`)}`;
   const exigeAceite = regulamento !== null;
 
-  function executar(acao: 'inscrever' | 'cancelar') {
+  function executar(acao: 'inscrever' | 'cancelar' | 'checkin' | 'desfazerCheckin') {
     iniciar(async () => {
       try {
         const r =
           acao === 'inscrever'
             ? await inscrever(torneioId, leuRegulamento)
-            : await cancelar(torneioId);
+            : acao === 'cancelar'
+              ? await cancelar(torneioId)
+              : await fazerCheckin(torneioId, acao === 'checkin');
         if (r.ok) {
-          toast.success(acao === 'inscrever' ? 'Inscrição confirmada!' : 'Inscrição cancelada.');
+          toast.success(
+            {
+              inscrever: 'Inscrição confirmada!',
+              cancelar: 'Inscrição cancelada.',
+              checkin: 'Check-in feito. Bom torneio!',
+              desfazerCheckin: 'Check-in desfeito.',
+            }[acao],
+          );
           router.refresh();
           return;
         }
@@ -103,6 +120,46 @@ export function Inscricao({
             </Button>
           )}
         </div>
+        {naoIniciado && checkinLiberado && (
+          <div
+            className={cn(
+              'max-w-3xl rounded-md border px-4 py-3',
+              meuCheckin ? 'border-sucesso/40 bg-sucesso/5' : 'border-destaque bg-destaque/10',
+            )}
+          >
+            {meuCheckin ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-medium text-sucesso">
+                  <CheckCircle2 className="size-5" aria-hidden />
+                  Check-in feito
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={pendente}
+                  onClick={() => executar('desfazerCheckin')}
+                >
+                  Desfazer
+                </Button>
+              </div>
+            ) : (
+              <div className="grid gap-3">
+                <p className="text-texto">
+                  <strong>Check-in liberado.</strong> Confirme sua presença: só quem fizer check-in
+                  entra no emparceiramento.
+                </p>
+                <Button
+                  size="lg"
+                  className="w-fit px-4"
+                  disabled={pendente}
+                  onClick={() => executar('checkin')}
+                >
+                  {pendente ? 'Confirmando…' : 'Fazer check-in'}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
         {naoIniciado && info}
         {regulamentoRecolhido}
       </div>

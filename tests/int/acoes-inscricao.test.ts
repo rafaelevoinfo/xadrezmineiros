@@ -1,9 +1,9 @@
 import { revalidatePath } from 'next/cache';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cancelar, inscrever } from '@/app/actions/inscricao';
+import { cancelar, fazerCheckin, inscrever } from '@/app/actions/inscricao';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/db';
-import { criarTorneio } from '@/lib/torneio/servico';
+import { criarTorneio, liberarCheckin } from '@/lib/torneio/servico';
 
 vi.mock('next/headers', () => ({
   headers: async () => new Headers(),
@@ -108,6 +108,26 @@ describe('inscrever / cancelar', () => {
     await inscrever(id);
     expect(await cancelar(id)).toEqual({ ok: true, dados: undefined });
     expect(await prisma.torneioJogador.count()).toBe(0);
+  });
+
+  it('fazerCheckin marca e desfaz a presença do jogador da sessão', async () => {
+    await logar('M');
+    const id = await novoTorneio();
+    await inscrever(id);
+    expect(await fazerCheckin(id, true)).toMatchObject({ codigo: 'CHECKIN_NAO_LIBERADO' });
+    await liberarCheckin(id);
+    expect(await fazerCheckin(id, true)).toEqual({ ok: true, dados: undefined });
+    expect((await prisma.torneioJogador.findFirstOrThrow()).checkinEm).not.toBeNull();
+    expect(await fazerCheckin(id, false)).toEqual({ ok: true, dados: undefined });
+    expect((await prisma.torneioJogador.findFirstOrThrow()).checkinEm).toBeNull();
+    expect(revalidatePath).toHaveBeenCalledWith(`/torneios/${id}`);
+  });
+
+  it('fazerCheckin sem inscrição devolve INSCRICAO_NAO_ENCONTRADA', async () => {
+    await logar('M');
+    const id = await novoTorneio();
+    await liberarCheckin(id);
+    expect(await fazerCheckin(id, true)).toMatchObject({ codigo: 'INSCRICAO_NAO_ENCONTRADA' });
   });
 
   it('sem sessão redireciona para /entrar', async () => {
