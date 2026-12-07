@@ -1,82 +1,37 @@
+import { TrophyIcon } from 'lucide-react';
 import Link from 'next/link';
-import { connection } from 'next/server';
-import { CartaoTorneio } from '@/components/cartao-torneio';
+import { TabuleiroAnimado } from '@/components/inicio/tabuleiro-animado';
 import { Logo } from '@/components/logo';
-import { listarTorneios, type TorneioResumo } from '@/lib/torneio/consultas';
+import { RedesSociais } from '@/components/redes-sociais';
 
-const LIMITE_POR_SECAO = 6;
-
-export default async function Inicio() {
-  // Página dinâmica: o `next build` não consulta o banco.
-  await connection();
-  const torneios = await listarTorneios({});
-  const emAndamento = torneios.filter((t) => t.status === 'EM_ANDAMENTO');
-  const proximos = torneios.filter((t) => t.status === 'CRIADO');
-
+export default function Inicio() {
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-16">
-      <section className="flex flex-col items-center pt-10 pb-8 text-center sm:pt-14">
-        <h1 className="flex w-full justify-center">
-          <Logo tamanho="lg" />
-        </h1>
-        <p className="mt-6 max-w-xl text-base text-secundario sm:text-lg">
-          Torneios de xadrez com inscrições, rodadas, resultados e classificação em um só lugar.
-        </p>
+    <div className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:pt-12">
+      <section className="grid items-center gap-10 lg:grid-cols-2">
+        <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
+          <div className="w-full max-w-[260px] sm:max-w-[340px]">
+            <Logo tamanho="lg" />
+          </div>
+          <h1 className="mt-6 font-titulo text-3xl text-texto sm:text-4xl">
+            Junte-se a nós e evolua!
+          </h1>
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-secundario sm:text-lg">
+            XadrezMineiros é um grupo de pessoas de Mineiros-GO apaixonadas pelo jogo de xadrez que
+            se reuniram em prol da evolução mútua e disseminação do esporte.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-4 lg:justify-start">
+            <Link
+              href="/torneios"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md bg-destaque px-5 py-2.5 font-medium text-white shadow-sm transition-colors hover:bg-destaque/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destaque"
+            >
+              <TrophyIcon aria-hidden className="size-5" />
+              Ver torneios
+            </Link>
+            <RedesSociais tamanho="md" />
+          </div>
+        </div>
+        <TabuleiroAnimado />
       </section>
-
-      <SecaoTorneios
-        id="em-andamento"
-        titulo="Em andamento"
-        torneios={emAndamento}
-        vazio="Nenhum torneio em andamento."
-      />
-      <SecaoTorneios
-        id="proximos"
-        titulo="Próximos torneios"
-        torneios={proximos}
-        vazio="Nenhum torneio agendado por enquanto."
-      />
     </div>
-  );
-}
-
-function SecaoTorneios({
-  id,
-  titulo,
-  torneios,
-  vazio,
-}: {
-  id: string;
-  titulo: string;
-  torneios: TorneioResumo[];
-  vazio: string;
-}) {
-  return (
-    <section aria-labelledby={id} className="mt-10">
-      <div className="mb-4 flex items-end justify-between gap-4 border-b border-borda pb-2">
-        <h2 id={id} className="font-titulo text-2xl text-texto">
-          {titulo}
-        </h2>
-        <Link
-          href="/torneios"
-          className="shrink-0 rounded-sm text-sm font-medium text-destaque hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destaque"
-        >
-          Ver todos
-        </Link>
-      </div>
-      {torneios.length === 0 ? (
-        <p className="rounded-md border border-dashed border-borda bg-superficie px-4 py-6 text-center text-secundario">
-          {vazio}
-        </p>
-      ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {torneios.slice(0, LIMITE_POR_SECAO).map((t) => (
-            <li key={t.id}>
-              <CartaoTorneio torneio={t} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }
