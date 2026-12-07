@@ -13,6 +13,8 @@ describe('lerDadosTorneioDoForm', () => {
       form({
         nome: ' Aberto ',
         descricao: 'Desc',
+        inscricao: ' Pix: 31 99999-9999 ',
+        regulamento: '# Regulamento\n\n- Item',
         tipo: 'SUICO',
         qtdeRodadas: '5',
         ritmo: '10+0',
@@ -23,6 +25,8 @@ describe('lerDadosTorneioDoForm', () => {
     expect(d).toEqual({
       nome: ' Aberto ',
       descricao: 'Desc',
+      inscricao: 'Pix: 31 99999-9999',
+      regulamento: '# Regulamento\n\n- Item',
       tipo: 'SUICO',
       qtdeRodadas: 5,
       ritmo: '10+0',
@@ -32,10 +36,14 @@ describe('lerDadosTorneioDoForm', () => {
   });
 
   it('campos travados (ausentes) ficam undefined; switch ausente é false; descrição vazia é null', () => {
-    const d = lerDadosTorneioDoForm(form({ nome: 'X', descricao: '' }));
+    const d = lerDadosTorneioDoForm(
+      form({ nome: 'X', descricao: '', inscricao: '  ', regulamento: '\n' }),
+    );
     expect(d).toEqual({
       nome: 'X',
       descricao: null,
+      inscricao: null,
+      regulamento: null,
       tipo: undefined,
       qtdeRodadas: undefined,
       ritmo: undefined,

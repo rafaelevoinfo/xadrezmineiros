@@ -8,6 +8,8 @@ import type { EstadoMotor, ResultadoPartida } from './tipos';
 export interface DadosTorneio {
   nome: string;
   descricao?: string | null;
+  inscricao?: string | null;
+  regulamento?: string | null;
   tipo: 'SUICO' | 'PONTOS_CORRIDOS';
   qtdeRodadas: number;
   ritmo: string;
@@ -19,6 +21,8 @@ export const esquemaTorneio = z
   .object({
     nome: z.string().trim().min(1, 'Informe o nome do torneio.'),
     descricao: z.string().nullish(),
+    inscricao: z.string().max(10_000, 'As informações de inscrição estão longas demais.').nullish(),
+    regulamento: z.string().max(60_000, 'O regulamento está longo demais.').nullish(),
     tipo: z.enum(['SUICO', 'PONTOS_CORRIDOS'], { error: 'Tipo de torneio inválido.' }),
     qtdeRodadas: z
       .number({ error: 'Informe a quantidade de rodadas.' })
@@ -78,13 +82,24 @@ async function bloquearTorneioCriado(tx: Tx, id: string) {
 export async function criarTorneio(d: DadosTorneio): Promise<{ id: string }> {
   const v = validar(d);
   const { id } = await prisma.torneio.create({
-    data: { ...v, descricao: v.descricao ?? null },
+    data: {
+      ...v,
+      descricao: v.descricao ?? null,
+      inscricao: v.inscricao ?? null,
+      regulamento: v.regulamento ?? null,
+    },
     select: { id: true },
   });
   return { id };
 }
 
-const CAMPOS_EDITAVEIS_APOS_INICIO = ['nome', 'descricao', 'inscricoesAbertas'];
+const CAMPOS_EDITAVEIS_APOS_INICIO = [
+  'nome',
+  'descricao',
+  'inscricao',
+  'regulamento',
+  'inscricoesAbertas',
+];
 
 function igual(a: unknown, b: unknown): boolean {
   return a instanceof Date && b instanceof Date ? a.getTime() === b.getTime() : a === b;
@@ -107,6 +122,8 @@ async function atualizarNaTransacao(tx: Tx, id: string, d: Partial<DadosTorneio>
   const mesclado = validar({
     nome: atual.nome,
     descricao: atual.descricao,
+    inscricao: atual.inscricao,
+    regulamento: atual.regulamento,
     tipo: atual.tipo,
     qtdeRodadas: atual.qtdeRodadas,
     ritmo: atual.ritmo,
@@ -120,6 +137,8 @@ async function atualizarNaTransacao(tx: Tx, id: string, d: Partial<DadosTorneio>
       data: {
         nome: mesclado.nome,
         descricao: mesclado.descricao ?? null,
+        inscricao: mesclado.inscricao ?? null,
+        regulamento: mesclado.regulamento ?? null,
         inscricoesAbertas: mesclado.inscricoesAbertas,
       },
     });
@@ -127,7 +146,12 @@ async function atualizarNaTransacao(tx: Tx, id: string, d: Partial<DadosTorneio>
   }
   await tx.torneio.update({
     where: { id },
-    data: { ...mesclado, descricao: mesclado.descricao ?? null },
+    data: {
+      ...mesclado,
+      descricao: mesclado.descricao ?? null,
+      inscricao: mesclado.inscricao ?? null,
+      regulamento: mesclado.regulamento ?? null,
+    },
   });
 }
 
@@ -141,12 +165,18 @@ export async function excluirTorneio(id: string): Promise<void> {
 export async function inscreverJogador(
   torneioId: string,
   jogadorId: string,
-  opcoes: { porAdmin: boolean },
+  opcoes: { porAdmin: boolean; aceitouRegulamento?: boolean },
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
     const torneio = await bloquearTorneioCriado(tx, torneioId);
     if (!opcoes.porAdmin && !torneio.inscricoesAbertas) {
       throw new ErroDominio('INSCRICOES_FECHADAS', 'As inscrições deste torneio estão fechadas.');
+    }
+    if (!opcoes.porAdmin && torneio.regulamento?.trim() && !opcoes.aceitouRegulamento) {
+      throw new ErroDominio(
+        'REGULAMENTO_NAO_ACEITO',
+        'Confirme que leu o regulamento para se inscrever.',
+      );
     }
     const jogador = await tx.jogador.findUnique({ where: { id: jogadorId } });
     if (!jogador) throw new ErroDominio('JOGADOR_NAO_ENCONTRADO', 'Jogador não encontrado.');

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { STATUS, TIPO, textoRodada } from '@/components/cartao-torneio';
 import { ListaRodadas } from '@/components/lista-rodadas';
+import { Markdown } from '@/components/markdown';
 import { TabelaClassificacao } from '@/components/tabela-classificacao';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -84,6 +85,8 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
             inscrito={inscrito}
             inscricoesAbertas={naoIniciado && t.inscricoesAbertas}
             naoIniciado={naoIniciado}
+            infoInscricao={t.inscricao}
+            regulamento={t.regulamento ? <Markdown texto={t.regulamento} /> : null}
           />
         </div>
       </header>

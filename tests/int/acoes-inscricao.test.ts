@@ -30,10 +30,12 @@ async function logar(sexo: 'M' | 'F' | null) {
   return jogador;
 }
 
-async function novoTorneio(inscricoesAbertas = true) {
+async function novoTorneio(inscricoesAbertas = true, regulamento: string | null = null) {
   const { id } = await criarTorneio({
     nome: 'Aberto',
     descricao: null,
+    inscricao: 'Taxa de R$ 20 no Pix.',
+    regulamento,
     tipo: 'SUICO',
     qtdeRodadas: 3,
     ritmo: '10+0',
@@ -72,6 +74,23 @@ describe('inscrever / cancelar', () => {
     await logar('F');
     const id = await novoTorneio(false);
     expect(await inscrever(id)).toMatchObject({ ok: false, codigo: 'INSCRICOES_FECHADAS' });
+  });
+
+  it('com regulamento, exige o aceite', async () => {
+    await logar('M');
+    const id = await novoTorneio(true, '# Regulamento\n\nSem celular na mesa.');
+    expect(await inscrever(id)).toMatchObject({ ok: false, codigo: 'REGULAMENTO_NAO_ACEITO' });
+    expect(await prisma.torneioJogador.count()).toBe(0);
+    expect(await inscrever(id, true)).toEqual({ ok: true, dados: undefined });
+    expect(await prisma.torneioJogador.count()).toBe(1);
+  });
+
+  it('não aceita valor não booleano como aceite', async () => {
+    await logar('M');
+    const id = await novoTorneio(true, 'Regras');
+    expect(await inscrever(id, 'sim' as unknown as boolean)).toMatchObject({
+      codigo: 'REGULAMENTO_NAO_ACEITO',
+    });
   });
 
   it('torneio inexistente ou id inválido', async () => {

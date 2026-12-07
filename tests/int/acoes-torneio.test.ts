@@ -131,10 +131,14 @@ describe('salvarTorneio', () => {
     const f = new FormData();
     f.set('nome', 'Renomeado');
     f.set('descricao', 'Agora com descrição');
+    f.set('inscricao', 'Pix no local');
+    f.set('regulamento', '## Regras\n\n1. Respeito');
     expect(await salvarTorneio(id, f)).toMatchObject({ ok: true });
     expect(await prisma.torneio.findUniqueOrThrow({ where: { id } })).toMatchObject({
       nome: 'Renomeado',
       descricao: 'Agora com descrição',
+      inscricao: 'Pix no local',
+      regulamento: '## Regras\n\n1. Respeito',
       inscricoesAbertas: false,
       status: 'EM_ANDAMENTO',
     });

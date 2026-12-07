@@ -12,10 +12,15 @@ export function lerDadosTorneioDoForm(form: FormData) {
   };
   const qtde = texto('qtdeRodadas')?.trim();
   const data = texto('dataInicio')?.trim();
-  const descricao = texto('descricao');
+  const opcional = (campo: string) => {
+    const v = texto(campo);
+    return v === undefined ? undefined : v.trim() || null;
+  };
   return {
     nome: texto('nome'),
-    descricao: descricao === undefined ? undefined : descricao.trim() || null,
+    descricao: opcional('descricao'),
+    inscricao: opcional('inscricao'),
+    regulamento: opcional('regulamento'),
     tipo: texto('tipo') as 'SUICO' | 'PONTOS_CORRIDOS' | undefined,
     qtdeRodadas: qtde ? Number(qtde) : undefined,
     ritmo: texto('ritmo'),

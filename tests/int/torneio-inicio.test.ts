@@ -74,6 +74,20 @@ describe('cadastro e inscrições', () => {
     );
   });
 
+  it('inscrição própria exige aceitar o regulamento; o admin não precisa', async () => {
+    const { id } = await novoTorneio({ regulamento: '# Regras' });
+    const [ana, bia, caio] = await Promise.all(['Ana', 'Bia', 'Caio'].map((n) => novoJogador(n)));
+    expect(await codigoDe(inscreverJogador(id, ana.id, { porAdmin: false }))).toBe(
+      'REGULAMENTO_NAO_ACEITO',
+    );
+    await inscreverJogador(id, ana.id, { porAdmin: false, aceitouRegulamento: true });
+    await inscreverJogador(id, bia.id, { porAdmin: true });
+    // Sem regulamento, o aceite não é exigido.
+    const outro = await novoTorneio();
+    await inscreverJogador(outro.id, caio.id, { porAdmin: false });
+    expect(await prisma.torneioJogador.count()).toBe(3);
+  });
+
   it('inscrição duplicada lança JA_INSCRITO', async () => {
     const { id } = await novoTorneio();
     const j = await novoJogador('Ana');

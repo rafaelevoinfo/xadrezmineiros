@@ -24,12 +24,21 @@ function revalidar(torneioId: string) {
   revalidatePath('/perfil');
 }
 
-/** Inscreve o jogador da sessão. Sem sexo no perfil devolve o código `PERFIL_INCOMPLETO`. */
-export async function inscrever(torneioId: string): Promise<ResultadoAcao> {
+/**
+ * Inscreve o jogador da sessão. Sem sexo no perfil devolve o código `PERFIL_INCOMPLETO`; se o
+ * torneio tem regulamento, exige `aceitouRegulamento` (código `REGULAMENTO_NAO_ACEITO`).
+ */
+export async function inscrever(
+  torneioId: string,
+  aceitouRegulamento = false,
+): Promise<ResultadoAcao> {
   const sessao = await exigirSessao();
   return executarAcao(async () => {
     const id = validarId(torneioId);
-    await inscreverJogador(id, jogadorDaSessao(sessao), { porAdmin: false });
+    await inscreverJogador(id, jogadorDaSessao(sessao), {
+      porAdmin: false,
+      aceitouRegulamento: aceitouRegulamento === true,
+    });
     revalidar(id);
   });
 }

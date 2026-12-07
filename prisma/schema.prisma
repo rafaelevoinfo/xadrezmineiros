@@ -113,6 +113,8 @@ model Torneio {
   id                String           @id @default(cuid())
   nome              String
   descricao         String?          @db.Text
+  inscricao         String?          @db.Text // como se inscrever (taxa, pagamento etc.)
+  regulamento       String?          @db.MediumText // Markdown; com ele, a inscrição exige o aceite
   tipo              TipoTorneio
   qtdeRodadas       Int // SUICO: rodadas; PONTOS_CORRIDOS: turnos (1|2)
   ritmo             String // ex. "10+0"

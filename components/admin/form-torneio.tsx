@@ -23,6 +23,8 @@ export type ValoresTorneio = {
   id: string;
   nome: string;
   descricao: string | null;
+  inscricao: string | null;
+  regulamento: string | null;
   tipo: 'SUICO' | 'PONTOS_CORRIDOS';
   qtdeRodadas: number;
   ritmo: string;
@@ -164,6 +166,36 @@ export function FormTorneio({ valores, destino }: Props) {
           />
         </Campo>
       </div>
+      <Campo
+        id="inscricao"
+        rotulo="Como se inscrever (opcional)"
+        dica="Taxa, forma de pagamento, prazo, contato… Aparece junto do botão de inscrição."
+      >
+        <Textarea
+          id="inscricao"
+          name="inscricao"
+          rows={4}
+          maxLength={10000}
+          defaultValue={valores?.inscricao ?? ''}
+          aria-describedby="inscricao-dica"
+          className="bg-white/70"
+        />
+      </Campo>
+      <Campo
+        id="regulamento"
+        rotulo="Regulamento (opcional, em Markdown)"
+        dica="Use # para títulos, **negrito**, listas com - ou 1. Se preenchido, o jogador precisa marcar que leu o regulamento para se inscrever."
+      >
+        <Textarea
+          id="regulamento"
+          name="regulamento"
+          rows={10}
+          maxLength={60000}
+          defaultValue={valores?.regulamento ?? ''}
+          aria-describedby="regulamento-dica"
+          className="bg-white/70 font-mono text-sm"
+        />
+      </Campo>
       <div className="flex items-center gap-3">
         <Switch
           id="inscricoesAbertas"

@@ -2,11 +2,13 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useTransition } from 'react';
+import { useId, useState, useTransition, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { cancelar, inscrever } from '@/app/actions/inscricao';
 import { avisarErroInesperado } from '@/components/erro-inesperado';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 
 type Props = {
   torneioId: string;
@@ -16,17 +18,35 @@ type Props = {
   inscricoesAbertas: boolean;
   /** Status `CRIADO`: ainda dá para cancelar. */
   naoIniciado: boolean;
+  /** Texto livre do admin sobre como se inscrever (taxa, pagamento…). */
+  infoInscricao: string | null;
+  /** Regulamento já renderizado (Markdown) no servidor; com ele, a inscrição exige o aceite. */
+  regulamento: ReactNode | null;
 };
 
-export function Inscricao({ torneioId, logado, inscrito, inscricoesAbertas, naoIniciado }: Props) {
+export function Inscricao({
+  torneioId,
+  logado,
+  inscrito,
+  inscricoesAbertas,
+  naoIniciado,
+  infoInscricao,
+  regulamento,
+}: Props) {
   const router = useRouter();
   const [pendente, iniciar] = useTransition();
+  const [leuRegulamento, setLeuRegulamento] = useState(false);
+  const idAceite = useId();
   const caminho = `/torneios/${torneioId}`;
+  const exigeAceite = regulamento !== null;
 
   function executar(acao: 'inscrever' | 'cancelar') {
     iniciar(async () => {
       try {
-        const r = acao === 'inscrever' ? await inscrever(torneioId) : await cancelar(torneioId);
+        const r =
+          acao === 'inscrever'
+            ? await inscrever(torneioId, leuRegulamento)
+            : await cancelar(torneioId);
         if (r.ok) {
           toast.success(acao === 'inscrever' ? 'Inscrição confirmada!' : 'Inscrição cancelada.');
           router.refresh();
@@ -44,45 +64,93 @@ export function Inscricao({ torneioId, logado, inscrito, inscricoesAbertas, naoI
     });
   }
 
-  if (!logado) {
-    if (!inscricoesAbertas) return null;
-    return (
-      <p className="text-sm text-secundario">
-        <Link
-          href={`/entrar?voltar=${encodeURIComponent(caminho)}`}
-          className="font-medium text-destaque hover:underline"
-        >
-          Entre
-        </Link>{' '}
-        para se inscrever.
-      </p>
-    );
-  }
+  const info = infoInscricao && (
+    <div className="max-w-3xl">
+      <h2 className="font-titulo text-lg text-texto">Inscrição</h2>
+      <p className="mt-1 whitespace-pre-line text-secundario">{infoInscricao}</p>
+    </div>
+  );
+  const regulamentoRecolhido = regulamento && (
+    <details className="max-w-3xl rounded-md border border-borda bg-superficie">
+      <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-texto">
+        Regulamento
+      </summary>
+      <div className="border-t border-borda px-4 py-3">{regulamento}</div>
+    </details>
+  );
 
   if (inscrito) {
     return (
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="rounded-sm bg-sucesso/10 px-2 py-1 text-sm font-medium text-sucesso">
-          Você está inscrito
-        </span>
-        {naoIniciado && (
-          <Button
-            variant="outline"
-            size="lg"
-            disabled={pendente}
-            onClick={() => executar('cancelar')}
-          >
-            {pendente ? 'Cancelando…' : 'Cancelar inscrição'}
-          </Button>
-        )}
+      <div className="grid gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="rounded-sm bg-sucesso/10 px-2 py-1 text-sm font-medium text-sucesso">
+            Você está inscrito
+          </span>
+          {naoIniciado && (
+            <Button
+              variant="outline"
+              size="lg"
+              disabled={pendente}
+              onClick={() => executar('cancelar')}
+            >
+              {pendente ? 'Cancelando…' : 'Cancelar inscrição'}
+            </Button>
+          )}
+        </div>
+        {naoIniciado && info}
+        {regulamentoRecolhido}
       </div>
     );
   }
 
-  if (!inscricoesAbertas) return null;
+  if (!inscricoesAbertas) return regulamentoRecolhido || null;
+
   return (
-    <Button size="lg" className="px-4" disabled={pendente} onClick={() => executar('inscrever')}>
-      {pendente ? 'Inscrevendo…' : 'Inscrever-me'}
-    </Button>
+    <div className="grid gap-4">
+      {info}
+      {regulamento && (
+        <section aria-labelledby={`${idAceite}-titulo`} className="max-w-3xl">
+          <h2 id={`${idAceite}-titulo`} className="font-titulo text-lg text-texto">
+            Regulamento
+          </h2>
+          <div
+            tabIndex={0}
+            className="mt-2 max-h-96 overflow-y-auto rounded-md border border-borda bg-superficie px-4 py-3"
+          >
+            {regulamento}
+          </div>
+          {logado && (
+            <div className="mt-3 flex items-center gap-2">
+              <Checkbox
+                id={idAceite}
+                checked={leuRegulamento}
+                onCheckedChange={(v) => setLeuRegulamento(v === true)}
+              />
+              <Label htmlFor={idAceite}>Eu li o regulamento</Label>
+            </div>
+          )}
+        </section>
+      )}
+      {logado ? (
+        <Button
+          size="lg"
+          className="w-fit px-4"
+          disabled={pendente || (exigeAceite && !leuRegulamento)}
+          onClick={() => executar('inscrever')}
+        >
+          {pendente ? 'Inscrevendo…' : 'Inscrever-me'}
+        </Button>
+      ) : (
+        <p className="text-sm text-secundario">
+          <Link
+            href={`/entrar?voltar=${encodeURIComponent(caminho)}`}
+            className="font-medium text-destaque hover:underline"
+          >
+            Entre
+          </Link>{' '}
+          para se inscrever.
+        </p>
+      )}
+    </div>
   );
 }
