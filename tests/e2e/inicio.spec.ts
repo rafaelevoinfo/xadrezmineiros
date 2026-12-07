@@ -6,10 +6,8 @@ test('página inicial mostra o texto do clube, redes e o tabuleiro', async ({ pa
     page.getByRole('heading', { level: 1, name: 'Junte-se a nós e evolua!' }),
   ).toBeVisible();
   await expect(page.getByText('apaixonadas pelo jogo de xadrez')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Ver torneios' })).toHaveAttribute(
-    'href',
-    '/torneios',
-  );
+  // Os torneios ficam só no menu do cabeçalho.
+  await expect(page.getByRole('main').getByRole('link', { name: /torneios/i })).toHaveCount(0);
   for (const rede of ['WhatsApp', 'Facebook', 'Instagram']) {
     await expect(
       page.getByRole('main').getByRole('link', { name: new RegExp(rede) }),

@@ -1,5 +1,3 @@
-import { TrophyIcon } from 'lucide-react';
-import Link from 'next/link';
 import { TabuleiroAnimado } from '@/components/inicio/tabuleiro-animado';
 import { Logo } from '@/components/logo';
 import { RedesSociais } from '@/components/redes-sociais';
@@ -19,16 +17,7 @@ export default function Inicio() {
             XadrezMineiros é um grupo de pessoas de Mineiros-GO apaixonadas pelo jogo de xadrez que
             se reuniram em prol da evolução mútua e disseminação do esporte.
           </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-4 lg:justify-start">
-            <Link
-              href="/torneios"
-              className="inline-flex min-h-11 items-center gap-2 rounded-md bg-destaque px-5 py-2.5 font-medium text-white shadow-sm transition-colors hover:bg-destaque/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destaque"
-            >
-              <TrophyIcon aria-hidden className="size-5" />
-              Ver torneios
-            </Link>
-            <RedesSociais tamanho="md" />
-          </div>
+          <RedesSociais tamanho="md" className="mt-8" />
         </div>
         <TabuleiroAnimado />
       </section>
