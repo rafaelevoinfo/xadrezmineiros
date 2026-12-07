@@ -1,6 +1,6 @@
 'use client';
 
-import { LogOutIcon, MenuIcon, TrophyIcon, UserRoundIcon } from 'lucide-react';
+import { LogInIcon, LogOutIcon, MenuIcon, TrophyIcon, UserRoundIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useSair } from '@/components/botao-sair';
 import {
@@ -44,7 +44,10 @@ export function MenuCelular({ logado, admin }: Props) {
           </DropdownMenuItem>
         ) : (
           <DropdownMenuItem asChild>
-            <Link href="/entrar">Entrar</Link>
+            <Link href="/entrar">
+              <LogInIcon aria-hidden />
+              Entrar
+            </Link>
           </DropdownMenuItem>
         )}
         {admin && (
