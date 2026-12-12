@@ -3,7 +3,7 @@ import { IconeFacebook, IconeInstagram, IconeWhatsApp } from '@/components/icone
 import { cn } from '@/lib/utils';
 
 export const LINK_WHATSAPP =
-  'https://wa.me/5564999117835?text=' +
+  'https://wa.me/5564999499516?text=' +
   encodeURIComponent('Olá, tenho interesse em saber mais sobre o grupo XadrezMineiros!');
 
 export const REDES: {
