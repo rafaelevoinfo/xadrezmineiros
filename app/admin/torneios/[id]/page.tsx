@@ -7,7 +7,7 @@ import { AcoesTorneio } from '@/components/admin/acoes-torneio';
 import { FormTorneio } from '@/components/admin/form-torneio';
 import { InscritosAdmin } from '@/components/admin/inscritos-admin';
 import { PainelRodadaAtual } from '@/components/admin/partida-resultado';
-import { STATUS, TIPO, textoRodada } from '@/components/cartao-torneio';
+import { SeloStatus, TIPO, textoRodada } from '@/components/cartao-torneio';
 import { ListaRodadas } from '@/components/lista-rodadas';
 import { TabelaClassificacao } from '@/components/tabela-classificacao';
 import { Badge } from '@/components/ui/badge';
@@ -15,7 +15,6 @@ import { formatarDataHora, paraDataHoraLocal } from '@/lib/datas';
 import { prisma } from '@/lib/db';
 import { exigirAdminPagina } from '@/lib/sessao';
 import { obterTorneioAdmin, partidasRodadaAdmin } from '@/lib/torneio/consultas';
-import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = { title: 'Gerenciar torneio' };
 
@@ -40,7 +39,6 @@ export default async function GerenciarTorneio({ params }: PageProps<'/admin/tor
 
   const naoIniciado = t.status === 'CRIADO';
   const emAndamento = t.status === 'EM_ANDAMENTO';
-  const status = STATUS[t.status];
   const anteriores = t.rodadas.filter((r) => !emAndamento || r.numero < t.rodadaAtual);
   const inscritosPorNome = naoIniciado
     ? t.classificacao
@@ -169,9 +167,9 @@ export default async function GerenciarTorneio({ params }: PageProps<'/admin/tor
       <header className="border-b border-borda pb-5">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium tracking-wide text-destaque uppercase">Admin</span>
-          <Badge className={cn('rounded-sm', status.classe)}>{status.rotulo}</Badge>
+          <SeloStatus status={t.status} />
           {t.rodadaAtual > 0 && (
-            <Badge variant="outline" className="rounded-sm border-destaque text-destaque">
+            <Badge variant="outline" className="rounded-full border-destaque text-destaque">
               {textoRodada(t)}
             </Badge>
           )}

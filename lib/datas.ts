@@ -48,3 +48,26 @@ const fmtDataUtc = new Intl.DateTimeFormat('pt-BR', {
 export function formatarDataSemFuso(d: Date): string {
   return fmtDataUtc.format(d);
 }
+
+const fmtPartes = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: FUSO,
+  weekday: 'long',
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** Pedaços da data em São Paulo para o bloco de calendário: "24", "JAN", "Domingo", "14h". */
+export function partesData(d: Date): { dia: string; mes: string; diaSemana: string; hora: string } {
+  const p = Object.fromEntries(fmtPartes.formatToParts(d).map((x) => [x.type, x.value]));
+  const semana = p.weekday.replace('-feira', '');
+  return {
+    dia: p.day,
+    mes: p.month.replace('.', '').toUpperCase(),
+    diaSemana: semana.charAt(0).toUpperCase() + semana.slice(1),
+    hora: p.minute === '00' ? `${Number(p.hour)}h` : `${Number(p.hour)}h${p.minute}`,
+  };
+}

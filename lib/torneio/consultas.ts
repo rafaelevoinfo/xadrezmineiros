@@ -12,6 +12,10 @@ export interface TorneioResumo {
   rodadaAtual: number;
   totalRodadas: number | null;
   qtdeInscritos: number;
+  /** Vazio só em torneios criados antes de o campo existir. */
+  local: string;
+  /** `null` = sem limite. */
+  limiteVagas: number | null;
 }
 
 export interface Desempates {
@@ -42,14 +46,10 @@ export interface PartidaPublica {
 
 export interface TorneioPublico extends TorneioResumo {
   descricao: string | null;
-  /** Vazio só em torneios criados antes de o campo existir. */
-  local: string;
   inscricao: string | null;
   /** Markdown. */
   regulamento: string | null;
   inscricoesAbertas: boolean;
-  /** `null` = sem limite. */
-  limiteVagas: number | null;
   checkinLiberado: boolean;
   /** Sem os ausentes (inscritos sem check-in no início), que vêm em `ausentes`. */
   classificacao: JogadorPublico[];
@@ -78,6 +78,8 @@ const SELECT_RESUMO = {
   rodadaAtual: true,
   qtdeRodadas: true,
   estadoPareamento: true,
+  local: true,
+  limiteVagas: true,
   _count: { select: { inscritos: true } },
 } as const;
 
@@ -91,6 +93,8 @@ interface LinhaResumo {
   rodadaAtual: number;
   qtdeRodadas: number;
   estadoPareamento: unknown;
+  local: string;
+  limiteVagas: number | null;
   _count: { inscritos: number };
 }
 
@@ -111,6 +115,8 @@ function paraResumo(t: LinhaResumo): TorneioResumo {
     rodadaAtual: t.rodadaAtual,
     totalRodadas,
     qtdeInscritos: t._count.inscritos,
+    local: t.local,
+    limiteVagas: t.limiteVagas,
   };
 }
 
@@ -169,11 +175,9 @@ async function carregarTorneio(id: string) {
     select: {
       ...SELECT_RESUMO,
       descricao: true,
-      local: true,
       inscricao: true,
       regulamento: true,
       inscricoesAbertas: true,
-      limiteVagas: true,
       checkinLiberado: true,
       inscritos: {
         select: {
@@ -232,11 +236,9 @@ function montar(t: NonNullable<Awaited<ReturnType<typeof carregarTorneio>>>): To
   return {
     ...paraResumo(t),
     descricao: t.descricao,
-    local: t.local,
     inscricao: t.inscricao,
     regulamento: t.regulamento,
     inscricoesAbertas: t.inscricoesAbertas,
-    limiteVagas: t.limiteVagas,
     checkinLiberado: t.checkinLiberado,
     classificacao: ordenados.filter((i) => !i.ausente).map(jogadorAdmin),
     ausentes: ordenados

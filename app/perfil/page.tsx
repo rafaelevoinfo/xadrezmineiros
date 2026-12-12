@@ -42,7 +42,7 @@ export default async function Perfil() {
             </Link>
           </p>
         ) : (
-          <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+          <ul className="mt-4 grid gap-3.5">
             {torneios.map((t) => (
               <li key={t.id}>
                 <CartaoTorneio torneio={t} />

@@ -1,18 +1,19 @@
 import type { Metadata } from 'next';
-import { Inter, Libre_Baskerville } from 'next/font/google';
+import { DM_Sans, Newsreader } from 'next/font/google';
 import { Cabecalho } from '@/components/cabecalho';
 import { Rodape } from '@/components/rodape';
 import { Toaster } from '@/components/ui/sonner';
 import './globals.css';
 
-const inter = Inter({
-  variable: '--font-inter',
+const dmSans = DM_Sans({
+  variable: '--font-dm-sans',
   subsets: ['latin'],
 });
 
-const libreBaskerville = Libre_Baskerville({
-  variable: '--font-libre-baskerville',
+const newsreader = Newsreader({
+  variable: '--font-newsreader',
   subsets: ['latin'],
+  style: ['normal', 'italic'],
 });
 
 export const metadata: Metadata = {
@@ -26,10 +27,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html
-      lang="pt-BR"
-      className={`${inter.variable} ${libreBaskerville.variable} h-full antialiased`}
-    >
+    <html lang="pt-BR" className={`${dmSans.variable} ${newsreader.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <Cabecalho />
         <main className="flex-1">{children}</main>

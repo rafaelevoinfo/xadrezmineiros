@@ -3,7 +3,7 @@ import { Check, MapPin, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { STATUS, TIPO, textoRodada } from '@/components/cartao-torneio';
+import { SeloStatus, TIPO, textoRodada } from '@/components/cartao-torneio';
 import { ListaRodadas } from '@/components/lista-rodadas';
 import { Markdown } from '@/components/markdown';
 import { TabelaClassificacao } from '@/components/tabela-classificacao';
@@ -42,7 +42,6 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
   const minha = sessao?.jogador ? await minhaInscricao(t.id, sessao.jogador.id) : null;
   const naoIniciado = t.status === 'CRIADO';
   const esgotado = t.limiteVagas !== null && t.qtdeInscritos >= t.limiteVagas;
-  const status = STATUS[t.status];
   const inscritos = [...t.classificacao].sort(
     (a, b) => b.rating - a.rating || a.nome.localeCompare(b.nome, 'pt-BR'),
   );
@@ -53,9 +52,9 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
     <div className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:pt-10">
       <header className="border-b border-borda pb-6">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge className={cn('rounded-sm', status.classe)}>{status.rotulo}</Badge>
+          <SeloStatus status={t.status} />
           {t.rodadaAtual > 0 && (
-            <Badge variant="outline" className="rounded-sm border-destaque text-destaque">
+            <Badge variant="outline" className="rounded-full border-destaque text-destaque">
               {textoRodada(t)}
             </Badge>
           )}
