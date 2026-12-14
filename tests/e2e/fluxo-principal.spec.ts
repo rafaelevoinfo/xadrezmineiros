@@ -1,11 +1,21 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ADMIN, ADMIN2, ID_TORNEIO_ABERTO, SENHA } from './ambiente';
 
+/**
+ * Login pela tela. O Better Auth limita os logins por IP (poucos a cada 10 s) e os testes entram
+ * várias vezes seguidas: se o limite aparecer, espera a janela passar e tenta de novo.
+ */
 async function entrar(page: Page, email: string) {
-  await page.goto('/entrar');
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(SENHA);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  for (let tentativa = 1; ; tentativa++) {
+    await page.goto('/entrar');
+    await page.getByLabel('E-mail').fill(email);
+    await page.getByLabel('Senha').fill(SENHA);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    const limite = page.getByText('Muitas tentativas');
+    await expect(limite.or(page.getByRole('button', { name: 'Sair' }))).toBeVisible();
+    if (!(await limite.isVisible()) || tentativa === 2) break;
+    await page.waitForTimeout(11_000);
+  }
   await page.waitForURL((url) => !url.pathname.startsWith('/entrar'));
 }
 

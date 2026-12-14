@@ -175,11 +175,19 @@ function SeloPapel({ admin }: { admin: boolean }) {
   return <Badge variant={admin ? 'default' : 'secondary'}>{admin ? 'Admin' : 'Usuário'}</Badge>;
 }
 
-export function UsuariosAdmin({ usuarios, meuId }: { usuarios: LinhaUsuario[]; meuId: string }) {
+export function UsuariosAdmin({
+  usuarios,
+  meuId,
+  termo = '',
+}: {
+  usuarios: LinhaUsuario[];
+  meuId: string;
+  termo?: string;
+}) {
   if (usuarios.length === 0) {
     return (
       <p className="rounded-md border border-dashed border-borda bg-superficie px-4 py-6 text-center text-secundario">
-        Nenhum usuário cadastrado.
+        {termo ? 'Nenhum usuário encontrado.' : 'Nenhum usuário cadastrado.'}
       </p>
     );
   }

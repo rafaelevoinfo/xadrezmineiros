@@ -1,9 +1,6 @@
 import type { ReactNode } from 'react';
-import { SearchIcon } from 'lucide-react';
 import { excluirJogadorAcao } from '@/app/actions/admin';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
   Table,
   TableBody,
@@ -14,6 +11,7 @@ import {
 } from '@/components/ui/table';
 import type { ValoresJogador } from '@/lib/perfil';
 import { cn } from '@/lib/utils';
+import { Busca } from './busca';
 import { Confirmar } from './confirmar';
 import { FormJogador } from './form-jogador';
 
@@ -117,28 +115,7 @@ export function JogadoresAdmin({ jogadores, termo }: { jogadores: LinhaJogador[]
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <form
-          role="search"
-          className="flex min-w-0 basis-full gap-2 sm:max-w-md sm:flex-1 sm:basis-auto"
-        >
-          <div className="relative min-w-0 flex-1">
-            <SearchIcon
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secundario"
-              aria-hidden
-            />
-            <Input
-              name="q"
-              type="search"
-              defaultValue={termo}
-              placeholder="Buscar por nome ou e-mail"
-              aria-label="Buscar jogador"
-              className="h-10 bg-white/70 pl-9"
-            />
-          </div>
-          <Button type="submit" variant="outline" className="h-10">
-            Buscar
-          </Button>
-        </form>
+        <Busca termo={termo} rotulo="Buscar jogador" />
         <FormJogador jogadorId={null} />
       </div>
 

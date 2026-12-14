@@ -2,13 +2,16 @@ import { prisma } from '@/lib/db';
 import { ErroDominio } from '@/lib/erros';
 import { paginar } from '@/lib/paginacao';
 
-/** Listagem do admin, em páginas, por nome. */
-export async function listarUsuarios(pagina = 1) {
+/** Listagem do admin, em páginas, por nome, com busca opcional por nome ou e-mail. */
+export async function listarUsuarios(pagina = 1, termo = '') {
+  const t = termo.trim();
+  const where = t ? { OR: [{ name: { contains: t } }, { email: { contains: t } }] } : {};
   return paginar(
     pagina,
-    () => prisma.user.count(),
+    () => prisma.user.count({ where }),
     (skip, take) =>
       prisma.user.findMany({
+        where,
         select: {
           id: true,
           name: true,

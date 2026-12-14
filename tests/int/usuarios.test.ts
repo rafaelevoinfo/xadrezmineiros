@@ -45,6 +45,21 @@ describe('listarUsuarios / definirPapel', () => {
     expect((await listarUsuarios(99)).pagina).toBe(3);
   });
 
+  it('busca por nome ou e-mail, sem diferenciar caixa', async () => {
+    await prisma.user.create({
+      data: { id: 'x1', name: 'Beatriz Lima', email: 'bia@x.com', emailVerified: true },
+    });
+    await prisma.user.create({
+      data: { id: 'x2', name: 'Carlos', email: 'carlos.lima@y.com', emailVerified: true },
+    });
+    await novoUsuario('outro');
+    const nomes = async (t: string) =>
+      (await listarUsuarios(1, t)).itens.map((u) => u.name).sort();
+    expect(await nomes('LIMA')).toEqual(['Beatriz Lima', 'Carlos']);
+    expect(await nomes('bia@')).toEqual(['Beatriz Lima']);
+    expect(await listarUsuarios(1, 'nada')).toMatchObject({ itens: [], total: 0 });
+  });
+
   it('promove e rebaixa admins', async () => {
     await novoUsuario('a', 'ADMIN');
     await novoUsuario('b');
