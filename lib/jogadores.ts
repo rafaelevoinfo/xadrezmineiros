@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db';
 import { cpfValido, normalizarCpf } from '@/lib/cpf';
 import { normalizarTelefone, telefoneValido } from '@/lib/telefone';
 import { ErroDominio } from '@/lib/erros';
+import { paginar, type Pagina } from '@/lib/paginacao';
 
 export interface DadosJogador {
   nome: string;
@@ -214,6 +215,18 @@ export async function excluirJogador(id: string): Promise<void> {
  * Nome ou e-mail contendo o termo; a collation utf8mb4_unicode_ci das tabelas (definida na
  * migration) ignora acento e caixa.
  */
+/** Listagem do admin, em páginas, com busca opcional por nome ou e-mail. */
+export async function listarJogadores(termo: string, pagina: number): Promise<Pagina<Jogador>> {
+  const t = termo.trim();
+  const where = t ? { OR: [{ nome: { contains: t } }, { email: { contains: t } }] } : {};
+  return paginar(
+    pagina,
+    () => prisma.jogador.count({ where }),
+    (skip, take) =>
+      prisma.jogador.findMany({ where, orderBy: [{ nome: 'asc' }, { id: 'asc' }], skip, take }),
+  );
+}
+
 export async function buscarJogadores(
   termo: string,
   opcoes: { semConta?: boolean } = {},

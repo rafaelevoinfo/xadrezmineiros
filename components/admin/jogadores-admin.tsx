@@ -197,9 +197,6 @@ export function JogadoresAdmin({ jogadores, termo }: { jogadores: LinhaJogador[]
           </div>
         </>
       )}
-      <p className="text-xs text-secundario">
-        Mostrando até 50 jogadores, em ordem alfabética. Use a busca para encontrar os demais.
-      </p>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import {
   completarCadastroConta,
   criarJogador,
   excluirJogador,
+  listarJogadores,
 } from '@/lib/jogadores';
 
 const NASC = new Date('2000-01-01');
@@ -161,6 +162,29 @@ describe('excluirJogador', () => {
     await prisma.torneioJogador.create({ data: { torneioId: t.id, jogadorId: a.id } });
     expect(await codigoDoErro(excluirJogador(a.id))).toBe('JOGADOR_COM_INSCRICOES');
     expect(await prisma.jogador.count()).toBe(1);
+  });
+});
+
+describe('listarJogadores', () => {
+  it('pagina de 20 em 20 e filtra pela busca', async () => {
+    await prisma.jogador.createMany({
+      data: Array.from({ length: 25 }, (_, i) => ({
+        nome: `Zeta ${String(i).padStart(2, '0')}`,
+        sexo: 'M' as const,
+      })),
+    });
+    await criarJogador({ nome: 'Ana', sexo: 'F', dataNascimento: NASC });
+    const p1 = await listarJogadores('', 1);
+    expect(p1).toMatchObject({ total: 26, pagina: 1, totalPaginas: 2 });
+    expect(p1.itens[0].nome).toBe('Ana');
+    expect(p1.itens).toHaveLength(20);
+    const p2 = await listarJogadores('', 2);
+    // Página 1: Ana e Zeta 00–18; página 2: o resto.
+    expect(p2.itens.map((j) => j.nome)).toEqual(
+      ['19', '20', '21', '22', '23', '24'].map((n) => `Zeta ${n}`),
+    );
+    expect(await listarJogadores('ana', 1)).toMatchObject({ total: 1, totalPaginas: 1 });
+    expect(await listarJogadores('nada', 1)).toMatchObject({ itens: [], total: 0, pagina: 1 });
   });
 });
 

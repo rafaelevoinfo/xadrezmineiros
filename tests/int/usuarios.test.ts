@@ -28,8 +28,21 @@ describe('listarUsuarios / definirPapel', () => {
     await novoUsuario('ana');
     await prisma.jogador.create({ data: { nome: 'Ana', usuarioId: 'ana' } });
     const r = await listarUsuarios();
-    expect(r).toHaveLength(1);
-    expect(r[0]).toMatchObject({ id: 'ana', role: 'USUARIO', jogador: { nome: 'Ana' } });
+    expect(r).toMatchObject({ total: 1, pagina: 1, totalPaginas: 1 });
+    expect(r.itens[0]).toMatchObject({ id: 'ana', role: 'USUARIO', jogador: { nome: 'Ana' } });
+  });
+
+  it('pagina de 20 em 20, por nome; página além da última mostra a última', async () => {
+    for (let i = 0; i < 45; i++) await novoUsuario(`u${String(i).padStart(2, '0')}`);
+    const p1 = await listarUsuarios(1);
+    expect(p1).toMatchObject({ total: 45, pagina: 1, totalPaginas: 3 });
+    expect(p1.itens).toHaveLength(20);
+    const p2 = await listarUsuarios(2);
+    const p3 = await listarUsuarios(3);
+    expect(p3.itens).toHaveLength(5);
+    const ids = new Set([...p1.itens, ...p2.itens, ...p3.itens].map((u) => u.id));
+    expect(ids.size).toBe(45);
+    expect((await listarUsuarios(99)).pagina).toBe(3);
   });
 
   it('promove e rebaixa admins', async () => {

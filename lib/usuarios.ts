@@ -1,18 +1,27 @@
 import { prisma } from '@/lib/db';
 import { ErroDominio } from '@/lib/erros';
+import { paginar } from '@/lib/paginacao';
 
-export async function listarUsuarios() {
-  return prisma.user.findMany({
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      role: true,
-      createdAt: true,
-      jogador: { select: { id: true, nome: true } },
-    },
-    orderBy: { name: 'asc' },
-  });
+/** Listagem do admin, em páginas, por nome. */
+export async function listarUsuarios(pagina = 1) {
+  return paginar(
+    pagina,
+    () => prisma.user.count(),
+    (skip, take) =>
+      prisma.user.findMany({
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          createdAt: true,
+          jogador: { select: { id: true, nome: true } },
+        },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        skip,
+        take,
+      }),
+  );
 }
 
 export async function definirPapel(usuarioId: string, papel: 'ADMIN' | 'USUARIO'): Promise<void> {

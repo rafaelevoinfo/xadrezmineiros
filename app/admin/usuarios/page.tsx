@@ -1,13 +1,16 @@
 import type { Metadata } from 'next';
+import { Paginacao } from '@/components/admin/paginacao';
 import { UsuariosAdmin } from '@/components/admin/usuarios-admin';
+import { lerPagina } from '@/lib/paginacao';
 import { exigirAdminPagina } from '@/lib/sessao';
 import { listarUsuarios } from '@/lib/usuarios';
 
 export const metadata: Metadata = { title: 'Usuários' };
 
-export default async function PaginaUsuarios() {
+export default async function PaginaUsuarios({ searchParams }: PageProps<'/admin/usuarios'>) {
   const sessao = await exigirAdminPagina('/admin/usuarios');
-  const usuarios = await listarUsuarios();
+  const { pagina } = await searchParams;
+  const resultado = await listarUsuarios(lerPagina(pagina));
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:pt-10">
@@ -18,13 +21,20 @@ export default async function PaginaUsuarios() {
       </p>
       <UsuariosAdmin
         meuId={sessao.usuario.id}
-        usuarios={usuarios.map((u) => ({
+        usuarios={resultado.itens.map((u) => ({
           id: u.id,
           nome: u.name,
           email: u.email,
           admin: u.role === 'ADMIN',
           jogador: u.jogador,
         }))}
+      />
+      <Paginacao
+        pagina={resultado.pagina}
+        totalPaginas={resultado.totalPaginas}
+        total={resultado.total}
+        caminho="/admin/usuarios"
+        itens="usuários"
       />
     </div>
   );

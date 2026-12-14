@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { JogadoresAdmin, type LinhaJogador } from '@/components/admin/jogadores-admin';
 import { formatarDataSemFuso } from '@/lib/datas';
-import { buscarJogadores } from '@/lib/jogadores';
+import { Paginacao } from '@/components/admin/paginacao';
+import { listarJogadores } from '@/lib/jogadores';
+import { lerPagina } from '@/lib/paginacao';
 import { valoresDoJogador } from '@/lib/perfil';
 import { exigirAdminPagina } from '@/lib/sessao';
 
@@ -9,11 +11,11 @@ export const metadata: Metadata = { title: 'Jogadores' };
 
 export default async function PaginaJogadores({ searchParams }: PageProps<'/admin/jogadores'>) {
   await exigirAdminPagina('/admin/jogadores');
-  const { q } = await searchParams;
+  const { q, pagina } = await searchParams;
   const termo = (typeof q === 'string' ? q : '').slice(0, 100);
-  const jogadores = await buscarJogadores(termo);
+  const resultado = await listarJogadores(termo, lerPagina(pagina));
 
-  const linhas: LinhaJogador[] = jogadores.map((j) => ({
+  const linhas: LinhaJogador[] = resultado.itens.map((j) => ({
     id: j.id,
     valores: valoresDoJogador(j, j.nome),
     email: j.email ?? '',
@@ -30,6 +32,14 @@ export default async function PaginaJogadores({ searchParams }: PageProps<'/admi
         administradores.
       </p>
       <JogadoresAdmin jogadores={linhas} termo={termo} />
+      <Paginacao
+        pagina={resultado.pagina}
+        totalPaginas={resultado.totalPaginas}
+        total={resultado.total}
+        caminho="/admin/jogadores"
+        parametros={{ q: termo }}
+        itens="jogadores"
+      />
     </div>
   );
 }
