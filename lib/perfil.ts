@@ -15,6 +15,13 @@ export function formatarCpf(cpf: string): string {
   return /^\d{11}$/.test(cpf) ? cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : cpf;
 }
 
+/** Perfil pronto para se inscrever: sexo e data de nascimento preenchidos. */
+export function perfilCompleto(
+  j: Pick<Jogador, 'sexo' | 'dataNascimento'> | null | undefined,
+): boolean {
+  return j != null && j.sexo !== null && j.dataNascimento !== null;
+}
+
 /** Valores iniciais do formulário de perfil a partir do jogador da sessão. */
 export function valoresDoJogador(j: Jogador | null, nomePadrao: string): ValoresJogador {
   return {

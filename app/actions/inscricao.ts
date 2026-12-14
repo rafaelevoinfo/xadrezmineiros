@@ -25,7 +25,7 @@ function revalidar(torneioId: string) {
 }
 
 /**
- * Inscreve o jogador da sessão. Sem sexo no perfil devolve o código `PERFIL_INCOMPLETO`; se o
+ * Inscreve o jogador da sessão. Sem sexo ou nascimento no perfil devolve o código `PERFIL_INCOMPLETO`; se o
  * torneio tem regulamento, exige `aceitouRegulamento` (código `REGULAMENTO_NAO_ACEITO`).
  */
 export async function inscrever(

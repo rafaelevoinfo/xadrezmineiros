@@ -21,7 +21,13 @@ async function logar(sexo: 'M' | 'F' | null) {
     data: { id: 'u-insc', name: 'Caio', email: 'caio@x.com' },
   });
   const jogador = await prisma.jogador.create({
-    data: { nome: 'Caio', sexo, rating: 1700, usuarioId: user.id },
+    data: {
+      nome: 'Caio',
+      sexo,
+      rating: 1700,
+      usuarioId: user.id,
+      dataNascimento: new Date('2000-01-01'),
+    },
   });
   vi.spyOn(auth.api, 'getSession').mockResolvedValue({
     user,

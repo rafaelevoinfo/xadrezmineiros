@@ -21,7 +21,8 @@ export const AVISO_CADASTRO_EXISTENTE =
 /** Aceita `Date` ou "YYYY-MM-DD" e devolve meia-noite UTC (coluna `@db.Date`). */
 const dataNascimento = z
   .union([z.date(), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)], {
-    error: 'Data de nascimento inválida.',
+    error: (iss) =>
+      iss.input == null ? 'Informe a data de nascimento.' : 'Data de nascimento inválida.',
   })
   .transform((v, ctx) => {
     const [y, m, d] =
@@ -68,7 +69,8 @@ const campos = {
       .max(4000, 'O rating deve estar entre 0 e 4000.')
       .nullish(),
   ),
-  dataNascimento: z.preprocess(vazioParaNulo, dataNascimento.nullish()),
+  // Obrigatória (as categorias por idade dependem dela).
+  dataNascimento: z.preprocess(vazioParaNulo, dataNascimento),
   cpf: z.preprocess(
     vazioParaNulo,
     z.string().refine(cpfValido, 'CPF inválido.').transform(normalizarCpf).nullish(),

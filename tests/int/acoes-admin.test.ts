@@ -74,7 +74,14 @@ describe('salvarJogadorAcao', () => {
     });
     const r = await salvarJogadorAcao(
       id,
-      form({ nome: 'Bia Nova', sexo: 'F', email: '', cpf: '52998224725', rating: '' }),
+      form({
+        nome: 'Bia Nova',
+        sexo: 'F',
+        dataNascimento: '2000-01-01',
+        email: '',
+        cpf: '52998224725',
+        rating: '',
+      }),
     );
     expect(r.ok).toBe(true);
     expect(await prisma.jogador.findUniqueOrThrow({ where: { id } })).toMatchObject({
@@ -91,12 +98,20 @@ describe('salvarJogadorAcao', () => {
       data: { nome: 'X', sexo: 'M', email: 'x@x.com', cpf: '52998224725' },
     });
     expect(
-      await salvarJogadorAcao(null, form({ nome: 'Y', sexo: 'M', cpf: '529.982.247-25' })),
+      await salvarJogadorAcao(
+        null,
+        form({ nome: 'Y', sexo: 'M', dataNascimento: '2000-01-01', cpf: '529.982.247-25' }),
+      ),
     ).toMatchObject({ ok: false, codigo: 'CPF_EM_USO' });
     expect(
-      await salvarJogadorAcao(null, form({ nome: 'Y', sexo: 'M', email: 'x@x.com' })),
+      await salvarJogadorAcao(
+        null,
+        form({ nome: 'Y', sexo: 'M', dataNascimento: '2000-01-01', email: 'x@x.com' }),
+      ),
     ).toMatchObject({ ok: false, codigo: 'EMAIL_EM_USO' });
-    expect(await salvarJogadorAcao(null, form({ nome: '', sexo: 'M' }))).toMatchObject({
+    expect(
+      await salvarJogadorAcao(null, form({ nome: '', sexo: 'M', dataNascimento: '2000-01-01' })),
+    ).toMatchObject({
       ok: false,
       codigo: 'DADOS_INVALIDOS',
     });
@@ -234,7 +249,8 @@ describe('enviarRedefinicaoSenhaAcao', () => {
 
 describe('autorização', () => {
   const chamadas: Record<string, () => Promise<unknown>> = {
-    salvarJogadorAcao: () => salvarJogadorAcao(null, form({ nome: 'Intruso', sexo: 'M' })),
+    salvarJogadorAcao: () =>
+      salvarJogadorAcao(null, form({ nome: 'Intruso', sexo: 'M', dataNascimento: '2000-01-01' })),
     excluirJogadorAcao: () => excluirJogadorAcao('alvo'),
     definirPapelAcao: () => definirPapelAcao('u-USUARIO', 'ADMIN'),
     vincularContaAcao: () => vincularContaAcao('u-USUARIO', 'alvo'),

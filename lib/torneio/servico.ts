@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { perfilCompleto } from '@/lib/perfil';
 import { Prisma } from '@/generated/prisma/client';
 import { prisma, type Tx } from '@/lib/db';
 import { ErroDominio } from '@/lib/erros';
@@ -264,7 +265,7 @@ async function tentarInscrever(
   }
   const jogador = await tx.jogador.findUnique({ where: { id: jogadorId } });
   if (!jogador) throw new ErroDominio('JOGADOR_NAO_ENCONTRADO', 'Jogador não encontrado.');
-  if (!opcoes.porAdmin && jogador.sexo === null) {
+  if (!opcoes.porAdmin && !perfilCompleto(jogador)) {
     throw new ErroDominio('PERFIL_INCOMPLETO', 'Complete seu perfil antes de se inscrever.');
   }
   const existente = await tx.torneioJogador.findUnique({

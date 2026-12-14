@@ -99,7 +99,7 @@ describe('salvarPerfil', () => {
     } as never);
 
     const r = await salvarPerfil(
-      formulario({ nome: 'Beatriz', sexo: 'F', rating: '', dataNascimento: '', cpf: '' }),
+      formulario({ nome: 'Beatriz', sexo: 'F', rating: '', dataNascimento: '1995-03-10', cpf: '' }),
     );
     expect(r).toEqual({ ok: true, dados: {} });
     const j = await prisma.jogador.findUniqueOrThrow({ where: { usuarioId: user.id } });

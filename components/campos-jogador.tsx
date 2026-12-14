@@ -106,11 +106,12 @@ export function CamposJogador({
             className={CAMPO_INPUT}
           />
         </Campo>
-        <Campo id="dataNascimento" rotulo="Nascimento (opcional)">
+        <Campo id="dataNascimento" rotulo="Nascimento">
           <Input
             id="dataNascimento"
             name="dataNascimento"
             type="date"
+            required
             autoComplete="bday"
             defaultValue={valores?.dataNascimento ?? ''}
             className={CAMPO_INPUT}

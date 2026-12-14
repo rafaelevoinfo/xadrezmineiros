@@ -19,6 +19,7 @@ async function criarJogadorSemConta(page: Page, nome: string, rating: number) {
   await dialogo.getByLabel('Nome').fill(nome);
   await dialogo.getByLabel('Sexo').click();
   await page.getByRole('option', { name: 'Masculino' }).click();
+  await dialogo.getByLabel('Nascimento').fill('2000-01-01');
   await dialogo.getByLabel('Rating (opcional)').fill(String(rating));
   await dialogo.getByRole('button', { name: 'Criar e inscrever' }).click();
   await sairDoDialogo(page);
@@ -156,6 +157,7 @@ test('usuário cria conta e se inscreve', async ({ page }) => {
   await page.getByLabel('Nome').fill('Maria E2E');
   await page.getByLabel('Sexo').click();
   await page.getByRole('option', { name: 'Feminino' }).click();
+  await page.getByLabel('Nascimento').fill('2000-01-01');
   await page.getByLabel('E-mail').fill('maria@e2e.local');
   await page.getByLabel('Senha').fill(SENHA);
   await page.getByRole('button', { name: 'Criar conta' }).click();
@@ -185,6 +187,7 @@ test('jogador faz o próprio check-in depois que o admin libera', async ({
   await page.getByLabel('Nome').fill('Joana Check-in');
   await page.getByLabel('Sexo').click();
   await page.getByRole('option', { name: 'Feminino' }).click();
+  await page.getByLabel('Nascimento').fill('2000-01-01');
   await page.getByLabel('E-mail').fill('joana@e2e.local');
   await page.getByLabel('Senha').fill(SENHA);
   await page.getByRole('button', { name: 'Criar conta' }).click();

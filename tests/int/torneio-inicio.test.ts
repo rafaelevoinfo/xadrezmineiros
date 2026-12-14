@@ -25,7 +25,12 @@ async function novoJogador(
   extra: { sexo?: 'M' | 'F' | null; rating?: number | null } = {},
 ) {
   return prisma.jogador.create({
-    data: { nome, sexo: 'sexo' in extra ? extra.sexo : 'M', rating: extra.rating ?? null },
+    data: {
+      nome,
+      sexo: 'sexo' in extra ? extra.sexo : 'M',
+      rating: extra.rating ?? null,
+      dataNascimento: new Date('2000-01-01'),
+    },
   });
 }
 

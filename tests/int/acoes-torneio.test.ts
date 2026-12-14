@@ -227,6 +227,7 @@ describe('inscrições pelo admin', () => {
     const f = new FormData();
     f.set('nome', 'Sem Conta');
     f.set('sexo', 'F');
+    f.set('dataNascimento', '2000-01-01');
     f.set('rating', '1650');
     f.set('email', 'SemConta@X.com');
     expect(await criarEInscreverAcao(id, f)).toMatchObject({ ok: true });
@@ -256,6 +257,7 @@ describe('inscrições pelo admin', () => {
     const f = new FormData();
     f.set('nome', 'Atrasado');
     f.set('sexo', 'M');
+    f.set('dataNascimento', '2000-01-01');
     expect(await criarEInscreverAcao(id, f)).toMatchObject({ ok: true });
     const outro = await novoJogador();
     expect(await inscreverAdminAcao(id, outro.id)).toMatchObject({ ok: true });
@@ -269,6 +271,7 @@ describe('inscrições pelo admin', () => {
     const f = new FormData();
     f.set('nome', 'Tarde Demais');
     f.set('sexo', 'M');
+    f.set('dataNascimento', '2000-01-01');
     expect(await criarEInscreverAcao(id, f)).toMatchObject({
       ok: false,
       codigo: 'ATRASADO_SO_SUICO',
@@ -283,6 +286,7 @@ describe('inscrições pelo admin', () => {
     const f = new FormData();
     f.set('nome', 'Na Última');
     f.set('sexo', 'M');
+    f.set('dataNascimento', '2000-01-01');
     expect(await criarEInscreverAcao(id, f)).toMatchObject({
       ok: false,
       codigo: 'TORNEIO_NA_ULTIMA_RODADA',
@@ -436,6 +440,7 @@ describe('autorização', () => {
       const f = new FormData();
       f.set('nome', 'Intruso');
       f.set('sexo', 'M');
+      f.set('dataNascimento', '2000-01-01');
       return criarEInscreverAcao(c.torneioId, f);
     },
     removerInscritoAcao: (c) => removerInscritoAcao(c.torneioId, c.jogadorId),

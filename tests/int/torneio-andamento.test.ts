@@ -25,7 +25,14 @@ async function iniciarTorneio(id: string): ReturnType<typeof iniciarTorneioReal>
 let contador = 0;
 
 async function novoJogador(rating = 1000) {
-  return prisma.jogador.create({ data: { nome: `Jogador ${++contador}`, sexo: 'M', rating } });
+  return prisma.jogador.create({
+    data: {
+      nome: `Jogador ${++contador}`,
+      sexo: 'M',
+      rating,
+      dataNascimento: new Date('2000-01-01'),
+    },
+  });
 }
 
 async function torneioIniciado(

@@ -16,7 +16,7 @@ export default async function CompletarPerfil({ searchParams }: PageProps<'/perf
     <PainelConta
       largo
       titulo="Complete seu perfil"
-      descricao="Para se inscrever nos torneios precisamos de mais alguns dados. Só o sexo é obrigatório além do nome."
+      descricao="Para se inscrever nos torneios precisamos de mais alguns dados. Além do nome, são obrigatórios o sexo e a data de nascimento."
     >
       <FormularioPerfil
         valores={valoresDoJogador(sessao.jogador, sessao.usuario.nome)}
