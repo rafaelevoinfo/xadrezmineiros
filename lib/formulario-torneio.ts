@@ -2,8 +2,8 @@ import { lerDataHoraLocal } from '@/lib/datas';
 
 /**
  * Lê do `FormData` os campos do torneio no formato que `esquemaTorneio` valida. Campos ausentes
- * (desabilitados depois do início) ficam `undefined` e não são alterados; o switch
- * "Inscrições abertas" ausente significa desligado.
+ * (desabilitados depois do início) ficam `undefined` e não são alterados; os switches
+ * ("Inscrições abertas", "Classificação visível") ausentes significam desligado.
  */
 export function lerDadosTorneioDoForm(form: FormData) {
   const texto = (campo: string): string | undefined => {
@@ -28,6 +28,7 @@ export function lerDadosTorneioDoForm(form: FormData) {
     ritmo: texto('ritmo'),
     dataInicio: data ? lerDataHoraLocal(data) : undefined,
     inscricoesAbertas: texto('inscricoesAbertas') === 'on',
+    classificacaoPublica: texto('classificacaoPublica') === 'on',
     // Ausente (campo travado) não altera; vazio remove o limite.
     limiteVagas: limite === undefined ? undefined : limite === '' ? null : Number(limite),
   };

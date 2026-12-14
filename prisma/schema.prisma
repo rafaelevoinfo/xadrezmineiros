@@ -110,28 +110,29 @@ model Jogador {
 }
 
 model Torneio {
-  id                String           @id @default(cuid())
-  nome              String
-  descricao         String?          @db.Text
-  local             String           @default("") @db.VarChar(255) // nome do lugar e endereço; obrigatório no cadastro
-  inscricao         String?          @db.Text // como se inscrever (taxa, pagamento etc.)
-  regulamento       String?          @db.MediumText // Markdown; com ele, a inscrição exige o aceite
-  tipo              TipoTorneio
-  qtdeRodadas       Int // SUICO: rodadas; PONTOS_CORRIDOS: turnos (1|2)
-  ritmo             String // ex. "10+0"
-  dataInicio        DateTime
-  status            StatusTorneio    @default(CRIADO)
-  inscricoesAbertas Boolean          @default(false)
-  limiteVagas       Int? // sem valor = sem limite
-  checkinLiberado   Boolean          @default(false) // admin liberou o check-in; iniciar exige isso
-  versao            Int              @default(0) // trava otimista: toda escrita no torneio incrementa
-  rodadaAtual       Int              @default(0)
-  estadoPareamento  Json?
-  inscritos         TorneioJogador[]
-  rodadas           Rodada[]
-  categorias        Categoria[]
-  criadoEm          DateTime         @default(now())
-  atualizadoEm      DateTime         @updatedAt
+  id                   String           @id @default(cuid())
+  nome                 String
+  descricao            String?          @db.Text
+  local                String           @default("") @db.VarChar(255) // nome do lugar e endereço; obrigatório no cadastro
+  inscricao            String?          @db.Text // como se inscrever (taxa, pagamento etc.)
+  regulamento          String?          @db.MediumText // Markdown; com ele, a inscrição exige o aceite
+  tipo                 TipoTorneio
+  qtdeRodadas          Int // SUICO: rodadas; PONTOS_CORRIDOS: turnos (1|2)
+  ritmo                String // ex. "10+0"
+  dataInicio           DateTime
+  status               StatusTorneio    @default(CRIADO)
+  inscricoesAbertas    Boolean          @default(false)
+  limiteVagas          Int? // sem valor = sem limite
+  checkinLiberado      Boolean          @default(false) // admin liberou o check-in; iniciar exige isso
+  classificacaoPublica Boolean          @default(false) // jogadores veem a classificação antes do fim
+  versao               Int              @default(0) // trava otimista: toda escrita no torneio incrementa
+  rodadaAtual          Int              @default(0)
+  estadoPareamento     Json?
+  inscritos            TorneioJogador[]
+  rodadas              Rodada[]
+  categorias           Categoria[]
+  criadoEm             DateTime         @default(now())
+  atualizadoEm         DateTime         @updatedAt
 }
 
 model TorneioJogador {

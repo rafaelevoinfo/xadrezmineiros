@@ -52,6 +52,8 @@ export interface TorneioPublico extends TorneioResumo {
   regulamento: string | null;
   inscricoesAbertas: boolean;
   checkinLiberado: boolean;
+  /** Jogadores veem a classificação durante o torneio (finalizado, sempre veem). */
+  classificacaoPublica: boolean;
   /** Sem os ausentes (inscritos sem check-in no início), que vêm em `ausentes`. */
   classificacao: JogadorPublico[];
   ausentes: JogadorPublico[];
@@ -202,6 +204,7 @@ async function carregarTorneio(id: string) {
       regulamento: true,
       inscricoesAbertas: true,
       checkinLiberado: true,
+      classificacaoPublica: true,
       inscritos: {
         select: {
           checkinEm: true,
@@ -275,6 +278,7 @@ function montar(t: NonNullable<Awaited<ReturnType<typeof carregarTorneio>>>): To
     regulamento: t.regulamento,
     inscricoesAbertas: t.inscricoesAbertas,
     checkinLiberado: t.checkinLiberado,
+    classificacaoPublica: t.classificacaoPublica,
     classificacao: ordenados.filter((i) => !i.ausente).map(jogadorAdmin),
     ausentes: ordenados
       .filter((i) => i.ausente)

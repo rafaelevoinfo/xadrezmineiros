@@ -34,6 +34,7 @@ describe('lerDadosTorneioDoForm', () => {
       ritmo: '10+0',
       dataInicio: new Date('2026-12-06T23:00:00.000Z'),
       inscricoesAbertas: true,
+      classificacaoPublica: false,
     });
   });
 
@@ -52,7 +53,11 @@ describe('lerDadosTorneioDoForm', () => {
       ritmo: undefined,
       dataInicio: undefined,
       inscricoesAbertas: false,
+      classificacaoPublica: false,
     });
+    expect(lerDadosTorneioDoForm(form({ classificacaoPublica: 'on' })).classificacaoPublica).toBe(
+      true,
+    );
   });
 
   it('limite de vagas: vazio remove, número é lido, ausente não altera', () => {

@@ -17,6 +17,8 @@ export interface DadosTorneio {
   ritmo: string;
   dataInicio: Date;
   inscricoesAbertas: boolean;
+  /** Jogadores veem a classificação durante o torneio (finalizado, sempre veem). */
+  classificacaoPublica?: boolean;
   /** Sem valor (`null`/ausente) = sem limite. */
   limiteVagas?: number | null;
 }
@@ -39,6 +41,7 @@ export const esquemaTorneio = z
     ritmo: z.string().trim().min(1, 'Informe o ritmo de jogo.'),
     dataInicio: z.date({ error: 'Informe a data de início.' }),
     inscricoesAbertas: z.boolean(),
+    classificacaoPublica: z.boolean().optional(),
     limiteVagas: z
       .number({ error: 'Limite de vagas inválido.' })
       .int('O limite de vagas deve ser um número inteiro.')
@@ -103,6 +106,7 @@ export async function criarTorneio(d: DadosTorneio): Promise<{ id: string }> {
       inscricao: v.inscricao ?? null,
       regulamento: v.regulamento ?? null,
       limiteVagas: v.limiteVagas ?? null,
+      classificacaoPublica: v.classificacaoPublica ?? false,
     },
     select: { id: true },
   });
@@ -116,6 +120,7 @@ const CAMPOS_EDITAVEIS_APOS_INICIO = [
   'inscricao',
   'regulamento',
   'inscricoesAbertas',
+  'classificacaoPublica',
 ];
 
 function igual(a: unknown, b: unknown): boolean {
@@ -148,6 +153,7 @@ async function atualizarNaTransacao(tx: Tx, id: string, d: Partial<DadosTorneio>
     dataInicio: atual.dataInicio,
     inscricoesAbertas: atual.inscricoesAbertas,
     limiteVagas: atual.limiteVagas,
+    classificacaoPublica: atual.classificacaoPublica,
     ...Object.fromEntries(campos),
   });
   if (atual.status !== 'CRIADO') {
@@ -160,6 +166,7 @@ async function atualizarNaTransacao(tx: Tx, id: string, d: Partial<DadosTorneio>
         inscricao: mesclado.inscricao ?? null,
         regulamento: mesclado.regulamento ?? null,
         inscricoesAbertas: mesclado.inscricoesAbertas,
+        classificacaoPublica: mesclado.classificacaoPublica,
         versao: { increment: 1 },
       },
     });

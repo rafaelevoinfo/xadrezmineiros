@@ -106,6 +106,16 @@ test('admin conduz um suíço de 2 rodadas até o campeão', async ({ page, brow
     'true',
   );
   await expect(visitante.getByRole('tab', { name: 'Classificação' })).toHaveCount(0);
+
+  // Com a opção ligada nas configurações, os jogadores passam a ver a classificação.
+  await page.goto(`/admin/torneios/${id}?aba=configuracoes`);
+  await page
+    .getByRole('switch', { name: 'Mostrar a classificação aos jogadores durante o torneio' })
+    .click();
+  await page.getByRole('button', { name: 'Salvar alterações' }).click();
+  await expect(page.getByText('Torneio salvo.')).toBeVisible();
+  await visitante.reload();
+  await expect(visitante.getByRole('tab', { name: 'Classificação' })).toBeVisible();
   await espiao.close();
   await page.goto(`/torneios/${id}`);
   await expect(page.getByRole('tab', { name: 'Classificação' })).toHaveAttribute(

@@ -48,9 +48,10 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
   const mostrarCheckin = naoIniciado && t.checkinLiberado;
   const comCheckin = t.classificacao.filter((j) => j.checkin).length;
   const admin = sessao?.usuario.papel === 'ADMIN';
-  // Suspense até o fim: o público só vê a classificação do torneio finalizado; o admin, sempre.
+  // Por padrão, suspense até o fim: o público só vê a classificação do torneio finalizado,
+  // a menos que o admin a deixe visível; o admin vê sempre.
   const finalizado = t.status === 'FINALIZADO';
-  const mostrarClassificacao = finalizado || admin;
+  const mostrarClassificacao = finalizado || t.classificacaoPublica || admin;
   const abaInicial = naoIniciado ? 'inscritos' : mostrarClassificacao ? 'classificacao' : 'rodadas';
 
   return (
@@ -148,7 +149,7 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
 
         {mostrarClassificacao && (
           <TabsContent value="classificacao" className="space-y-3">
-            {!finalizado && (
+            {!finalizado && !t.classificacaoPublica && (
               <p className="text-sm text-secundario">
                 Só administradores veem a classificação antes do fim do torneio.
               </p>

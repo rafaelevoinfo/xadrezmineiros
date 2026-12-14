@@ -142,6 +142,7 @@ export default async function GerenciarTorneio({ params }: PageProps<'/admin/tor
                 ritmo: t.ritmo,
                 dataInicio: paraDataHoraLocal(t.dataInicio),
                 inscricoesAbertas: t.inscricoesAbertas,
+                classificacaoPublica: t.classificacaoPublica,
                 limiteVagas: t.limiteVagas,
                 iniciado: !naoIniciado,
               }}

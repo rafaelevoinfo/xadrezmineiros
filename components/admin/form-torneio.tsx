@@ -32,6 +32,7 @@ export type ValoresTorneio = {
   /** Valor do `datetime-local` em horário de São Paulo ("2026-12-06T20:00"). */
   dataInicio: string;
   inscricoesAbertas: boolean;
+  classificacaoPublica: boolean;
   limiteVagas: number | null;
   iniciado: boolean;
 };
@@ -233,6 +234,23 @@ export function FormTorneio({ valores, destino }: Props) {
           onCheckedChange={setAbertas}
         />
         <Label htmlFor="inscricoesAbertas">Inscrições abertas</Label>
+      </div>
+      <div className="flex items-start gap-3">
+        <Switch
+          id="classificacaoPublica"
+          name="classificacaoPublica"
+          defaultChecked={valores?.classificacaoPublica ?? false}
+          aria-describedby="classificacaoPublica-dica"
+          className="mt-0.5"
+        />
+        <div className="grid gap-1">
+          <Label htmlFor="classificacaoPublica">
+            Mostrar a classificação aos jogadores durante o torneio
+          </Label>
+          <p id="classificacaoPublica-dica" className="text-xs text-secundario">
+            Desligado: só administradores veem a classificação até o torneio ser finalizado.
+          </p>
+        </div>
       </div>
       <Button
         type="submit"

@@ -215,6 +215,23 @@ describe('edição e exclusão', () => {
     expect(await codigoDe(atualizarTorneio(id, { qtdeRodadas: 3 }))).toBe('TORNEIO_INICIADO');
   });
 
+  it('classificação pública: começa desligada e pode ser ligada e desligada durante o torneio', async () => {
+    const { id } = await novoTorneio();
+    const publica = async () =>
+      (await prisma.torneio.findUniqueOrThrow({ where: { id } })).classificacaoPublica;
+    expect(await publica()).toBe(false);
+    await inscrever(id, 4);
+    await iniciarTorneio(id);
+    await atualizarTorneio(id, { classificacaoPublica: true });
+    expect(await publica()).toBe(true);
+    await atualizarTorneio(id, { classificacaoPublica: false });
+    expect(await publica()).toBe(false);
+    const { id: outro } = await novoTorneio({ classificacaoPublica: true });
+    expect(
+      (await prisma.torneio.findUniqueOrThrow({ where: { id: outro } })).classificacaoPublica,
+    ).toBe(true);
+  });
+
   it('edição antes do início valida o conjunto', async () => {
     const { id } = await novoTorneio();
     await atualizarTorneio(id, { qtdeRodadas: 5 });
