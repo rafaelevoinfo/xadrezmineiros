@@ -47,6 +47,11 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
   );
   const mostrarCheckin = naoIniciado && t.checkinLiberado;
   const comCheckin = t.classificacao.filter((j) => j.checkin).length;
+  const admin = sessao?.usuario.papel === 'ADMIN';
+  // Suspense até o fim: o público só vê a classificação do torneio finalizado; o admin, sempre.
+  const finalizado = t.status === 'FINALIZADO';
+  const mostrarClassificacao = finalizado || admin;
+  const abaInicial = naoIniciado ? 'inscritos' : mostrarClassificacao ? 'classificacao' : 'rodadas';
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:pt-10">
@@ -58,7 +63,7 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
               {textoRodada(t)}
             </Badge>
           )}
-          {sessao?.usuario.papel === 'ADMIN' && (
+          {admin && (
             <Link
               href={`/admin/torneios/${t.id}`}
               aria-label="Gerenciar torneio"
@@ -126,11 +131,13 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
         </div>
       </header>
 
-      <Tabs defaultValue={naoIniciado ? 'inscritos' : 'classificacao'} className="mt-6 gap-4">
+      <Tabs defaultValue={abaInicial} className="mt-6 gap-4">
         <TabsList className="h-auto w-full justify-start overflow-x-auto overflow-y-hidden bg-borda/50 sm:w-fit">
-          <TabsTrigger value="classificacao" className={ABA}>
-            Classificação
-          </TabsTrigger>
+          {mostrarClassificacao && (
+            <TabsTrigger value="classificacao" className={ABA}>
+              Classificação
+            </TabsTrigger>
+          )}
           <TabsTrigger value="rodadas" className={ABA}>
             Rodadas
           </TabsTrigger>
@@ -139,18 +146,25 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="classificacao">
-          {naoIniciado ? (
-            <Vazio>A classificação aparece quando o torneio começar.</Vazio>
-          ) : (
-            <TabelaClassificacao
-              linhas={t.classificacao}
-              tipo={t.tipo}
-              mostrarDesempates
-              destacarCampeao={t.status === 'FINALIZADO'}
-            />
-          )}
-        </TabsContent>
+        {mostrarClassificacao && (
+          <TabsContent value="classificacao" className="space-y-3">
+            {!finalizado && (
+              <p className="text-sm text-secundario">
+                Só administradores veem a classificação antes do fim do torneio.
+              </p>
+            )}
+            {naoIniciado ? (
+              <Vazio>A classificação aparece quando o torneio começar.</Vazio>
+            ) : (
+              <TabelaClassificacao
+                linhas={t.classificacao}
+                tipo={t.tipo}
+                mostrarDesempates
+                destacarCampeao={finalizado}
+              />
+            )}
+          </TabsContent>
+        )}
 
         <TabsContent value="rodadas">
           {t.rodadas.length === 0 ? (

@@ -96,6 +96,23 @@ test('admin conduz um suíço de 2 rodadas até o campeão', async ({ page, brow
   await page.getByRole('button', { name: 'Gerar rodada 2' }).click();
   await expect(page.getByRole('heading', { name: /Rodada 2 de 2/ })).toBeVisible();
 
+  // Em andamento, a classificação fica escondida do público; o admin continua vendo.
+  const espiao = await browser.newContext({ baseURL });
+  const visitante = await espiao.newPage();
+  await visitante.goto(`/torneios/${id}`);
+  await expect(visitante.getByRole('tab', { name: 'Rodadas' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(visitante.getByRole('tab', { name: 'Classificação' })).toHaveCount(0);
+  await espiao.close();
+  await page.goto(`/torneios/${id}`);
+  await expect(page.getByRole('tab', { name: 'Classificação' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await page.goto(`/admin/torneios/${id}`);
+
   await lancarBrancasVencem(page, 2);
   await page.getByRole('button', { name: 'Finalizar torneio' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Finalizar', exact: true }).click();
