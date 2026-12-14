@@ -12,3 +12,11 @@ export async function confirmarTodos(torneioId: unknown): Promise<void> {
     data: { checkinEm: new Date() },
   });
 }
+
+/** Id da inscrição (`TorneioJogador`) de um jogador no torneio. */
+export async function inscricaoDe(torneioId: string, jogadorId: string): Promise<string> {
+  const ins = await prisma.torneioJogador.findUniqueOrThrow({
+    where: { torneioId_jogadorId: { torneioId, jogadorId } },
+  });
+  return ins.id;
+}

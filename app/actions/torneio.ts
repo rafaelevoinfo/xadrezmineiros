@@ -119,7 +119,7 @@ export async function marcarCheckinAdminAcao(
 ): Promise<ResultadoAcao> {
   return acaoAdmin(async () => {
     const id = idTorneio(torneioId);
-    await marcarCheckin(id, { torneioJogadorId: idInscricao(torneioJogadorId) }, presente === true);
+    await marcarCheckin(id, idInscricao(torneioJogadorId), presente === true);
     revalidar(id);
   });
 }

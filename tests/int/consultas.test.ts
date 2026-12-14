@@ -16,7 +16,7 @@ import {
   marcarCheckin,
   retirarJogador,
 } from '@/lib/torneio/servico';
-import { confirmarTodos } from '../suporte/checkin';
+import { confirmarTodos, inscricaoDe } from '../suporte/checkin';
 
 /** Inicia como antes do check-in: todos os inscritos presentes (ver `confirmarTodos`). */
 async function iniciarTorneio(id: string): ReturnType<typeof iniciarTorneioReal> {
@@ -202,8 +202,8 @@ describe('check-in nas consultas', () => {
     const js = [await novoJogador(), await novoJogador(), await novoJogador()];
     for (const j of js) await inscreverJogador(id, j.id, { porAdmin: true });
     await liberarCheckin(id);
-    await marcarCheckin(id, { jogadorId: js[0].id }, true);
-    await marcarCheckin(id, { jogadorId: js[1].id }, true);
+    await marcarCheckin(id, await inscricaoDe(id, js[0].id), true);
+    await marcarCheckin(id, await inscricaoDe(id, js[1].id), true);
     const antes = await obterTorneioPublico(id);
     expect(antes?.checkinLiberado).toBe(true);
     expect(antes?.classificacao.filter((j) => j.checkin)).toHaveLength(2);

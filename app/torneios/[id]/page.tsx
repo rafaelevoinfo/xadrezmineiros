@@ -177,7 +177,7 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
         <TabsContent value="inscritos" className="space-y-3">
           {mostrarCheckin && (
             <p className="text-sm text-secundario">
-              Check-in liberado: {comCheckin} de {inscritos.length} confirmaram presença.
+              Check-in: {comCheckin} de {inscritos.length} confirmados pela organização.
             </p>
           )}
           {inscritos.length === 0 ? (

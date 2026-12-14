@@ -83,7 +83,7 @@ test('admin conduz um suíço de 2 rodadas até o campeão', async ({ page, brow
     await presenca.click();
     await expect(presenca).toBeChecked();
   }
-  await expect(page.getByText('4 de 5 inscritos confirmaram presença.')).toBeVisible();
+  await expect(page.getByText('4 de 5 inscritos com check-in.')).toBeVisible();
 
   await page.getByRole('tab', { name: 'Configurações' }).click();
   await page.getByRole('button', { name: 'Iniciar torneio' }).click();
@@ -178,11 +178,7 @@ test('usuário cria conta e se inscreve', async ({ page }) => {
   await expect(page.getByRole('listitem').filter({ hasText: 'Maria E2E' })).toBeVisible();
 });
 
-test('jogador faz o próprio check-in depois que o admin libera', async ({
-  page,
-  browser,
-  baseURL,
-}) => {
+test('só o admin faz o check-in; o jogador vê o status', async ({ page, browser, baseURL }) => {
   await page.goto(`/criar-conta?voltar=${encodeURIComponent(`/torneios/${ID_TORNEIO_ABERTO}`)}`);
   await page.getByLabel('Nome').fill('Joana Check-in');
   await page.getByLabel('Sexo').click();
@@ -207,11 +203,16 @@ test('jogador faz o próprio check-in depois que o admin libera', async ({
   await expect(admin.getByText(/Check-in liberado:/)).toBeVisible();
 
   await page.reload();
-  await page.getByRole('button', { name: 'Fazer check-in' }).click();
-  await expect(page.getByText('Check-in feito', { exact: true })).toBeVisible();
+  await expect(page.getByText('Check-in pendente.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /check-in/i })).toHaveCount(0);
 
-  await admin.reload();
-  await expect(admin.getByRole('checkbox', { name: 'Presença de Joana Check-in' })).toBeChecked();
+  // Só o admin marca a presença (ex.: depois de conferir o pagamento).
+  const presenca = admin.getByRole('checkbox', { name: 'Presença de Joana Check-in' });
+  await presenca.click();
+  await expect(presenca).toBeChecked();
+
+  await page.reload();
+  await expect(page.getByText('Check-in confirmado', { exact: true })).toBeVisible();
   await contexto.close();
 });
 

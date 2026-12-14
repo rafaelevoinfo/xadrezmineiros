@@ -10,14 +10,14 @@ type Props = {
   comCheckin: number;
 };
 
-/** Liberar o check-in (antes do início) ou, já liberado, quantos confirmaram presença. */
+/** Liberar o check-in (antes do início) ou, já liberado, quantos estão com check-in. */
 export function PainelCheckin({ torneioId, checkinLiberado, inscritos, comCheckin }: Props) {
   if (!checkinLiberado) {
     return (
       <div className="flex flex-wrap items-center gap-3 rounded-md border border-borda bg-superficie px-4 py-3">
         <p className="min-w-0 flex-1 basis-64 text-sm text-secundario">
-          Os inscritos confirmam presença no check-in; só quem fizer check-in entra no
-          emparceiramento.
+          No check-in você marca quem está confirmado (por exemplo, quem pagou a inscrição); só quem
+          tiver check-in entra no emparceiramento.
         </p>
         <Confirmar
           rotulo="Liberar check-in"
@@ -26,10 +26,10 @@ export function PainelCheckin({ torneioId, checkinLiberado, inscritos, comChecki
           descricao={
             <>
               <p>
-                Os inscritos passam a ver o botão &quot;Fazer check-in&quot; na página do torneio.
-                Você também pode marcar a presença de cada um aqui.
+                Você passa a marcar aqui a presença de cada inscrito. Só administradores fazem o
+                check-in; o jogador apenas vê se o dele foi confirmado.
               </p>
-              <p>Ao iniciar, quem não tiver feito check-in fica como ausente.</p>
+              <p>Ao iniciar, quem estiver sem check-in fica como ausente.</p>
             </>
           }
           rotuloConfirmar="Liberar"
@@ -43,7 +43,7 @@ export function PainelCheckin({ torneioId, checkinLiberado, inscritos, comChecki
   return (
     <p className="rounded-md border border-sucesso/40 bg-sucesso/5 px-4 py-3 text-sm text-texto">
       <strong>Check-in liberado:</strong> {comCheckin} de {inscritos}{' '}
-      {inscritos === 1 ? 'inscrito confirmou' : 'inscritos confirmaram'} presença.
+      {inscritos === 1 ? 'inscrito com' : 'inscritos com'} check-in.
     </p>
   );
 }

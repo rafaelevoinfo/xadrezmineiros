@@ -14,7 +14,7 @@ import {
   marcarCheckin,
   retirarJogador,
 } from '@/lib/torneio/servico';
-import { confirmarTodos } from '../suporte/checkin';
+import { confirmarTodos, inscricaoDe } from '../suporte/checkin';
 
 /** Inicia como antes do check-in: todos os inscritos presentes (ver `confirmarTodos`). */
 async function iniciarTorneio(id: string): ReturnType<typeof iniciarTorneioReal> {
@@ -437,7 +437,8 @@ describe('check-in: ausentes e atrasados', () => {
       jogadores.push(j);
     }
     await liberarCheckin(id);
-    for (const j of jogadores.slice(0, 4)) await marcarCheckin(id, { jogadorId: j.id }, true);
+    for (const j of jogadores.slice(0, 4))
+      await marcarCheckin(id, await inscricaoDe(id, j.id), true);
     await iniciarTorneioReal(id);
     return { id, ausente: jogadores[4] };
   }

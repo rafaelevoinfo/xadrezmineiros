@@ -310,11 +310,11 @@ export async function liberarCheckin(torneioId: string): Promise<void> {
 
 /**
  * Marca ou desmarca a presença de uma inscrição, só com o check-in liberado e antes do início.
- * O jogador usa a própria inscrição (`jogadorId`); o admin usa o id da inscrição.
+ * Só o admin faz o check-in (ele confirma, por exemplo, quem pagou a inscrição).
  */
 export async function marcarCheckin(
   torneioId: string,
-  alvo: { jogadorId: string } | { torneioJogadorId: string },
+  torneioJogadorId: string,
   presente: boolean,
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
@@ -325,12 +325,8 @@ export async function marcarCheckin(
         'O check-in deste torneio ainda não foi liberado.',
       );
     }
-    const where =
-      'jogadorId' in alvo
-        ? { torneioId, jogadorId: alvo.jogadorId }
-        : { torneioId, id: alvo.torneioJogadorId };
     const { count } = await tx.torneioJogador.updateMany({
-      where,
+      where: { torneioId, id: torneioJogadorId },
       data: { checkinEm: presente ? new Date() : null },
     });
     if (count === 0) {
