@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { MotorTorneio } from './motor';
+import { cumpreRegra, descreverRegra } from './regra-categoria';
 import type { EstadoMotor } from './tipos';
 
 export interface TorneioResumo {
@@ -55,6 +56,24 @@ export interface TorneioPublico extends TorneioResumo {
   classificacao: JogadorPublico[];
   ausentes: JogadorPublico[];
   rodadas: { numero: number; dataInicio: Date; partidas: PartidaPublica[] }[];
+  categorias: CategoriaPublica[];
+}
+
+/** Categoria de classificação; `membros` são `torneioJogadorId` (sem idade nem sexo). */
+export interface CategoriaPublica {
+  id: string;
+  nome: string;
+  /** Ex.: "Até 12 anos · Feminino". */
+  regra: string;
+  membros: string[];
+}
+
+export interface CategoriaAdmin extends CategoriaPublica {
+  idadeMin: number | null;
+  idadeMax: number | null;
+  sexo: 'M' | 'F' | null;
+  /** Inscritos que cumprem a regra (antes dos ajustes manuais). */
+  automaticos: string[];
 }
 
 export interface JogadorAdmin extends JogadorPublico {
@@ -62,9 +81,13 @@ export interface JogadorAdmin extends JogadorPublico {
   ratingInscricao: number;
 }
 
-export interface TorneioAdmin extends Omit<TorneioPublico, 'classificacao' | 'ausentes'> {
+export interface TorneioAdmin extends Omit<
+  TorneioPublico,
+  'classificacao' | 'ausentes' | 'categorias'
+> {
   classificacao: JogadorAdmin[];
   ausentes: JogadorAdmin[];
+  categorias: CategoriaAdmin[];
 }
 
 // Apenas campos do torneio; nunca dados privados de jogador.
@@ -190,7 +213,19 @@ async function carregarTorneio(id: string) {
           pontos: true,
           ordem: true,
           desempates: true,
-          jogador: { select: { nome: true } },
+          // sexo e nascimento só para calcular as categorias; nunca saem no DTO
+          jogador: { select: { nome: true, sexo: true, dataNascimento: true } },
+        },
+      },
+      categorias: {
+        orderBy: [{ criadaEm: 'asc' }, { nome: 'asc' }],
+        select: {
+          id: true,
+          nome: true,
+          idadeMin: true,
+          idadeMax: true,
+          sexo: true,
+          ajustes: { select: { torneioJogadorId: true, incluir: true } },
         },
       },
       rodadas: {
@@ -245,6 +280,24 @@ function montar(t: NonNullable<Awaited<ReturnType<typeof carregarTorneio>>>): To
       .filter((i) => i.ausente)
       .sort((a, b) => a.jogador.nome.localeCompare(b.jogador.nome, 'pt-BR'))
       .map((i) => ({ ...jogadorAdmin(i, 0), posicao: 0 })),
+    categorias: t.categorias.map((c) => {
+      const automaticos = t.inscritos
+        .filter((i) => cumpreRegra(c, i.jogador, t.dataInicio))
+        .map((i) => i.id);
+      const incluir = c.ajustes.filter((a) => a.incluir).map((a) => a.torneioJogadorId);
+      const tirar = new Set(c.ajustes.filter((a) => !a.incluir).map((a) => a.torneioJogadorId));
+      const membros = new Set([...automaticos, ...incluir].filter((id) => !tirar.has(id)));
+      return {
+        id: c.id,
+        nome: c.nome,
+        regra: descreverRegra(c),
+        idadeMin: c.idadeMin,
+        idadeMax: c.idadeMax,
+        sexo: c.sexo,
+        automaticos,
+        membros: t.inscritos.filter((i) => membros.has(i.id)).map((i) => i.id),
+      };
+    }),
     rodadas: t.rodadas.map((r) => ({
       numero: r.numero,
       dataInicio: r.dataInicio,
@@ -282,6 +335,12 @@ export async function obterTorneioPublico(id: string): Promise<TorneioPublico | 
     ...t,
     classificacao: t.classificacao.map(publico),
     ausentes: t.ausentes.map(publico),
+    categorias: t.categorias.map((c) => ({
+      id: c.id,
+      nome: c.nome,
+      regra: c.regra,
+      membros: c.membros,
+    })),
   };
 }
 
@@ -324,4 +383,15 @@ export async function partidasRodadaAdmin(
     resultado: p.resultado,
     wo: p.wo,
   }));
+}
+
+/** Classificação da categoria: a ordem da geral, com as posições recontadas de 1 em diante. */
+export function classificacaoDaCategoria(
+  geral: JogadorPublico[],
+  categoria: Pick<CategoriaPublica, 'membros'>,
+): JogadorPublico[] {
+  const membros = new Set(categoria.membros);
+  return geral
+    .filter((j) => membros.has(j.torneioJogadorId))
+    .map((j, i) => ({ ...j, posicao: i + 1 }));
 }

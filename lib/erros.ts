@@ -47,6 +47,8 @@ export const mensagensErro: Record<string, string> = {
   INSCRICAO_CONFLITANTE:
     'A conta e o jogador estão inscritos no mesmo torneio. Resolva a inscrição antes de vincular.',
   JA_INSCRITO: 'Este jogador já está inscrito no torneio.',
+  CATEGORIA_NAO_ENCONTRADA: 'Categoria não encontrada. Atualize a página.',
+  CATEGORIA_DUPLICADA: 'Já existe uma categoria com esse nome neste torneio.',
   JOGADOR_NAO_ENCONTRADO: 'Jogador não encontrado.',
   JOGADOR_RETIRADO: 'O jogador foi retirado do torneio; a partida dele não pode ser alterada.',
   JOGADOR_COM_INSCRICOES: 'O jogador tem inscrições em torneios e não pode ser excluído.',

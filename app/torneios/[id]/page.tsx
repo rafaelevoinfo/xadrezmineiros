@@ -6,7 +6,7 @@ import { cache } from 'react';
 import { SeloStatus, TIPO, textoRodada } from '@/components/cartao-torneio';
 import { ListaRodadas } from '@/components/lista-rodadas';
 import { Markdown } from '@/components/markdown';
-import { TabelaClassificacao } from '@/components/tabela-classificacao';
+import { ClassificacaoComCategorias } from '@/components/classificacao-categorias';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatarDataHora } from '@/lib/datas';
@@ -156,11 +156,11 @@ export default async function PaginaTorneio({ params }: PageProps<'/torneios/[id
             {naoIniciado ? (
               <Vazio>A classificação aparece quando o torneio começar.</Vazio>
             ) : (
-              <TabelaClassificacao
-                linhas={t.classificacao}
+              <ClassificacaoComCategorias
+                geral={t.classificacao}
+                categorias={t.categorias}
                 tipo={t.tipo}
-                mostrarDesempates
-                destacarCampeao={finalizado}
+                finalizado={finalizado}
               />
             )}
           </TabsContent>

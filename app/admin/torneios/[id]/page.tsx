@@ -4,12 +4,13 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { AbasTorneio, type Aba } from '@/components/admin/abas-torneio';
 import { AcoesTorneio } from '@/components/admin/acoes-torneio';
+import { CategoriasAdmin } from '@/components/admin/categorias-admin';
 import { FormTorneio } from '@/components/admin/form-torneio';
 import { InscritosAdmin } from '@/components/admin/inscritos-admin';
 import { PainelRodadaAtual } from '@/components/admin/partida-resultado';
 import { SeloStatus, TIPO, textoRodada } from '@/components/cartao-torneio';
 import { ListaRodadas } from '@/components/lista-rodadas';
-import { TabelaClassificacao } from '@/components/tabela-classificacao';
+import { ClassificacaoComCategorias } from '@/components/classificacao-categorias';
 import { Badge } from '@/components/ui/badge';
 import { formatarDataHora, paraDataHoraLocal } from '@/lib/datas';
 import { prisma } from '@/lib/db';
@@ -69,11 +70,11 @@ export default async function GerenciarTorneio({ params }: PageProps<'/admin/tor
       conteudo: naoIniciado ? (
         <Vazio>A classificação aparece quando o torneio começar.</Vazio>
       ) : (
-        <TabelaClassificacao
-          linhas={t.classificacao}
+        <ClassificacaoComCategorias
+          geral={t.classificacao}
+          categorias={t.categorias}
           tipo={t.tipo}
-          mostrarDesempates
-          destacarCampeao={t.status === 'FINALIZADO'}
+          finalizado={t.status === 'FINALIZADO'}
         />
       ),
     },
@@ -89,6 +90,20 @@ export default async function GerenciarTorneio({ params }: PageProps<'/admin/tor
           ausentes={t.ausentes}
           checkinLiberado={t.checkinLiberado}
           naUltimaRodada={emAndamento && t.totalRodadas !== null && t.rodadaAtual >= t.totalRodadas}
+        />
+      ),
+    },
+    {
+      valor: 'categorias',
+      rotulo: `Categorias (${t.categorias.length})`,
+      conteudo: (
+        <CategoriasAdmin
+          torneioId={t.id}
+          categorias={t.categorias}
+          inscritos={inscritosPorNome.map((j) => ({
+            torneioJogadorId: j.torneioJogadorId,
+            nome: j.nome,
+          }))}
         />
       ),
     },
