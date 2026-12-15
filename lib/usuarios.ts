@@ -96,6 +96,7 @@ export async function vincularContaAJogador(
           rating: destino.rating ?? origem.rating,
           dataNascimento: destino.dataNascimento ?? origem.dataNascimento,
           sexo: destino.sexo ?? origem.sexo,
+          cidade: destino.cidade ?? origem.cidade,
           usuarioId,
         },
       });

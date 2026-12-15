@@ -178,6 +178,7 @@ test('usuário cria conta e se inscreve', async ({ page }) => {
   await page.getByLabel('Sexo').click();
   await page.getByRole('option', { name: 'Feminino' }).click();
   await page.getByLabel('Nascimento').fill('2000-01-01');
+  await page.getByLabel('Cidade (opcional)').fill('Rio Verde - GO');
   await page.getByLabel('E-mail').fill('maria@e2e.local');
   await page.getByLabel('Senha').fill(SENHA);
   await page.getByRole('button', { name: 'Criar conta' }).click();

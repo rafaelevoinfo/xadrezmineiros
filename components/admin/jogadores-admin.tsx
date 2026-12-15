@@ -90,7 +90,7 @@ function CartoesJogadores({ jogadores }: { jogadores: LinhaJogador[] }) {
               </Badge>
             )}
           </div>
-          {(j.email || j.valores.telefone || j.nascimento || j.valores.cpf) && (
+          {(j.email || j.valores.telefone || j.nascimento || j.valores.cpf || j.valores.cidade) && (
             <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
               {j.email && (
                 <Campo rotulo="E-mail" className="col-span-2">
@@ -100,6 +100,7 @@ function CartoesJogadores({ jogadores }: { jogadores: LinhaJogador[] }) {
               {j.valores.telefone && <Campo rotulo="Telefone">{j.valores.telefone}</Campo>}
               {j.nascimento && <Campo rotulo="Nascimento">{j.nascimento}</Campo>}
               {j.valores.cpf && <Campo rotulo="CPF">{j.valores.cpf}</Campo>}
+              {j.valores.cidade && <Campo rotulo="Cidade">{j.valores.cidade}</Campo>}
             </dl>
           )}
           <div className="mt-3 flex flex-wrap justify-end gap-2 border-t border-borda pt-3">
@@ -137,6 +138,7 @@ export function JogadoresAdmin({ jogadores, termo }: { jogadores: LinhaJogador[]
                   <TableHead>Nascimento</TableHead>
                   <TableHead>CPF</TableHead>
                   <TableHead>Telefone</TableHead>
+                  <TableHead>Cidade</TableHead>
                   <TableHead>Conta</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
@@ -159,6 +161,7 @@ export function JogadoresAdmin({ jogadores, termo }: { jogadores: LinhaJogador[]
                     <TableCell className="whitespace-nowrap tabular-nums">
                       {j.valores.telefone || '—'}
                     </TableCell>
+                    <TableCell>{j.valores.cidade || '—'}</TableCell>
                     <TableCell>
                       {j.temConta ? <Badge variant="secondary">Tem conta</Badge> : '—'}
                     </TableCell>

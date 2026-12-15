@@ -54,7 +54,7 @@ export function ErroFormulario({ mensagem }: { mensagem: string | null }) {
 }
 
 /**
- * Campos do jogador (nome, sexo, rating, nascimento, CPF, telefone). `children` entra entre o sexo e o
+ * Campos do jogador (nome, sexo, rating, nascimento, CPF, telefone, cidade). `children` entra entre o sexo e o
  * rating (o cadastro põe e-mail e senha ali).
  */
 export function CamposJogador({
@@ -141,6 +141,17 @@ export function CamposJogador({
           placeholder="(64) 99999-9999"
           aria-describedby="telefone-dica"
           defaultValue={valores?.telefone ?? ''}
+          className={CAMPO_INPUT}
+        />
+      </Campo>
+      <Campo id="cidade" rotulo="Cidade (opcional)">
+        <Input
+          id="cidade"
+          name="cidade"
+          autoComplete="address-level2"
+          maxLength={100}
+          placeholder="Ex.: Rio Verde - GO"
+          defaultValue={valores?.cidade ?? ''}
           className={CAMPO_INPUT}
         />
       </Campo>

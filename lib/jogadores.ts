@@ -14,6 +14,7 @@ export interface DadosJogador {
   dataNascimento?: Date | null;
   cpf?: string | null;
   telefone?: string | null;
+  cidade?: string | null;
 }
 
 export const AVISO_CADASTRO_EXISTENTE =
@@ -84,6 +85,10 @@ const campos = {
       .transform(normalizarTelefone)
       .nullish(),
   ),
+  cidade: z.preprocess(
+    vazioParaNulo,
+    z.string().trim().max(100, 'A cidade está longa demais (máx. 100 caracteres).').nullish(),
+  ),
 };
 
 const objetoJogador = z.object(campos);
@@ -151,6 +156,7 @@ export async function criarJogador(d: DadosJogador): Promise<{ id: string }> {
         dataNascimento: v.dataNascimento ?? null,
         cpf: v.cpf ?? null,
         telefone: v.telefone ?? null,
+        cidade: v.cidade ?? null,
       },
       select: { id: true },
     });
@@ -178,6 +184,7 @@ export async function atualizarJogador(id: string, d: Partial<DadosJogador>): Pr
         dataNascimento: v.dataNascimento,
         cpf: v.cpf,
         telefone: v.telefone,
+        cidade: v.cidade,
       },
     });
   } catch (e) {
@@ -281,6 +288,7 @@ export async function completarCadastroConta(
           rating: v.rating,
           dataNascimento: v.dataNascimento,
           telefone: v.telefone,
+          cidade: v.cidade,
         },
       }),
       prisma.user.update({ where: { id: usuarioId }, data: { name: v.nome } }),

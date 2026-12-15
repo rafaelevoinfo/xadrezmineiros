@@ -9,6 +9,7 @@ export type ValoresJogador = {
   dataNascimento: string;
   cpf: string;
   telefone: string;
+  cidade: string;
 };
 
 export function formatarCpf(cpf: string): string {
@@ -32,5 +33,6 @@ export function valoresDoJogador(j: Jogador | null, nomePadrao: string): Valores
     dataNascimento: j?.dataNascimento ? j.dataNascimento.toISOString().slice(0, 10) : '',
     cpf: j?.cpf ? formatarCpf(j.cpf) : '',
     telefone: j?.telefone ? formatarTelefone(j.telefone) : '',
+    cidade: j?.cidade ?? '',
   };
 }

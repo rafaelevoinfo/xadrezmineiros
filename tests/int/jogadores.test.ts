@@ -236,6 +236,7 @@ describe('completarCadastroConta', () => {
       cpf: CPF_A,
       rating: 900,
       telefone: '(64) 99911-7835',
+      cidade: '  Rio Verde - GO ',
     });
     expect(r).toEqual({});
     expect(await prisma.jogador.findUniqueOrThrow({ where: { id: j.id } })).toMatchObject({
@@ -245,8 +246,30 @@ describe('completarCadastroConta', () => {
       cpf: CPF_A,
       rating: 900,
       telefone: '64999117835',
+      cidade: 'Rio Verde - GO',
       usuarioId: u.id,
     });
+  });
+
+  it('cidade é opcional: vazia vira null; longa demais é recusada', async () => {
+    const { u, j } = await contaComJogador();
+    await completarCadastroConta(u.id, {
+      nome: 'Eva',
+      sexo: 'F',
+      dataNascimento: NASC,
+      cidade: ' ',
+    });
+    expect((await prisma.jogador.findUniqueOrThrow({ where: { id: j.id } })).cidade).toBeNull();
+    expect(
+      await codigoDoErro(
+        completarCadastroConta(u.id, {
+          nome: 'Eva',
+          sexo: 'F',
+          dataNascimento: NASC,
+          cidade: 'x'.repeat(101),
+        }),
+      ),
+    ).toBe('DADOS_INVALIDOS');
   });
 
   it('recusa telefone inválido', async () => {

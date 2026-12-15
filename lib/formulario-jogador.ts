@@ -15,5 +15,6 @@ export function lerDadosJogadorDoForm(form: FormData) {
     dataNascimento: texto('dataNascimento') ?? null,
     cpf: texto('cpf') ?? null,
     telefone: texto('telefone') ?? null,
+    cidade: texto('cidade') ?? null,
   };
 }
