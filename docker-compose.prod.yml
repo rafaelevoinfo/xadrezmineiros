@@ -42,7 +42,8 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     environment:
-      DATABASE_URL: mysql://xadrez:${MYSQL_PASSWORD}@xadrez-db:3306/xadrez
+      # Sem allowPublicKeyRetrieval o driver não conecta depois que o MySQL reinicia (cache do caching_sha2_password vazio).
+      DATABASE_URL: mysql://xadrez:${MYSQL_PASSWORD}@xadrez-db:3306/xadrez?allowPublicKeyRetrieval=true
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:?defina BETTER_AUTH_URL}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?defina BETTER_AUTH_SECRET}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
