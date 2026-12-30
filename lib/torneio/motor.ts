@@ -11,7 +11,7 @@ import type {
   ResultadoPartida,
 } from './tipos';
 
-const PONTUACAO = { win: 1, draw: 0.5, loss: 0, bye: 1 };
+const PONTUACAO = { win: 1, draw: 0.5, loss: 0, bye: 0.5 };
 
 /** Placar `(vitórias do jogador 1, vitórias do jogador 2, empates)` para `enterResult`. */
 const PLACAR: Record<ResultadoPartida, [number, number, number]> = {

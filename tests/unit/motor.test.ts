@@ -81,7 +81,7 @@ describe('MotorTorneio', () => {
     const c = m.classificacao();
     expect(c).toHaveLength(7);
     expect(c.map((l) => l.posicao)).toEqual([1, 2, 3, 4, 5, 6, 7]);
-    expect(c.reduce((s, l) => s + l.pontos, 0)).toBe(6 * 3 + 6 * 1);
+    expect(c.reduce((s, l) => s + l.pontos, 0)).toBe(6 * 3 + 6 * 0.5);
     const chave = (l: LinhaClassificacao) => [
       l.pontos,
       l.desempates.medianBuchholz,
@@ -279,7 +279,7 @@ describe('MotorTorneio', () => {
     }
     const pontosAntes = linha(m.classificacao(), adversariosFuturos[0]).pontos;
     m.proximaRodada();
-    expect(linha(m.classificacao(), adversariosFuturos[0]).pontos).toBe(pontosAntes + 1);
+    expect(linha(m.classificacao(), adversariosFuturos[0]).pontos).toBe(pontosAntes + 0.5);
     expect(linha(m.classificacao(), 'j1').ativo).toBe(false);
   });
 
